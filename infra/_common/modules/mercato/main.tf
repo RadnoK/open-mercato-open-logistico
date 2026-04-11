@@ -66,11 +66,6 @@ resource "google_cloud_run_v2_service" "app" {
       }
 
       env {
-        name  = "DEMO_MODE"
-        value = "true"
-      }
-
-      env {
         name = "DATABASE_URL"
         value_source {
           secret_key_ref {

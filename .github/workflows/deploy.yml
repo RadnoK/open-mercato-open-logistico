@@ -203,7 +203,6 @@ jobs:
           ENV_VARS="${ENV_VARS},QUEUE_STRATEGY=local"
           ENV_VARS="${ENV_VARS},CACHE_STRATEGY=memory"
           ENV_VARS="${ENV_VARS},SELF_SERVICE_ONBOARDING_ENABLED=true"
-          ENV_VARS="${ENV_VARS},DEMO_MODE=true"
 
           if [ "${{ inputs.db_name }}" != "open_mercato" ]; then
             BASE_DB_URL=$(gcloud secrets versions access latest --secret="${SECRETS_PREFIX}-database-url" --project=${{ env.GCP_PROJECT }})
