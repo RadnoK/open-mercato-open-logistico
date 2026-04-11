@@ -45,15 +45,7 @@ export default async function handler(
 
         const docType = (doc.classifiedType ?? doc.document_type) as DocumentType
 
-        // Attempt parsing with one retry on failure
-        let result = await parseDocument(doc.rawText, docType)
-        if (!result.data) {
-          // eslint-disable-next-line no-console
-          console.warn(`[customs_clearance] Parse failed for doc ${doc.id}, retrying...`)
-          result = await parseDocument(doc.rawText, docType)
-        }
-
-        const { data, errors } = result
+        const { data, errors } = await parseDocument(doc.rawText, docType)
         doc.extractedData = data
         doc.extractionErrors = errors.length > 0 ? errors : null
         doc.updatedAt = new Date()

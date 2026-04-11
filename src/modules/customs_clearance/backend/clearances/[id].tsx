@@ -156,7 +156,11 @@ function ParsedDataTab({ documents }: { documents: ClearanceDocument[] }) {
             <FileText className="size-4" />
             <h3 className="font-medium">{docTypeLabels[doc.documentType] || doc.documentType}</h3>
             {doc.extractionErrors && doc.extractionErrors.length > 0 && (
-              <Badge variant="destructive" className="ml-auto">
+              <Badge
+                variant="destructive"
+                className="ml-auto cursor-help"
+                title={doc.extractionErrors.join('\n')}
+              >
                 {doc.extractionErrors.length} {t('customs_clearance.detail.errors', 'errors')}
               </Badge>
             )}
@@ -654,7 +658,16 @@ export default function ClearanceDetailPage({ params }: { params: { id: string }
         title={data.title}
         actions={
           <div className="flex items-center gap-3">
-            <Badge variant={statusVariant[data.status]}>
+            <Badge
+              variant={statusVariant[data.status]}
+              className={data.status === 'failed' ? 'cursor-help' : undefined}
+              title={data.status === 'failed'
+                ? data.documents
+                    .filter((d) => d.extractionErrors?.length)
+                    .map((d) => `${d.documentType}: ${d.extractionErrors!.join('; ')}`)
+                    .join('\n') || undefined
+                : undefined}
+            >
               {t(`customs_clearance.status.${data.status}`, data.status)}
             </Badge>
             {data.status === 'draft' && (
