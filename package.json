@@ -24,7 +24,8 @@
     "db:cleanup-orphaned": "tsx src/database/cleanup-orphaned-databases.ts",
     "initialize": "mercato init",
     "reinstall": "mercato init --reinstall",
-    "preinstall": "node -e \"const v = process.versions.node.split('.').map(Number); if (v[0] < 24) { console.error('Node >= 24 required'); process.exit(1); }\""
+    "preinstall": "node -e \"const v = process.versions.node.split('.').map(Number); if (v[0] < 24) { console.error('Node >= 24 required'); process.exit(1); }\"",
+    "prepare": "husky"
   },
   "dependencies": {
     "@ai-sdk/google": "^2.0.0",
@@ -95,7 +96,9 @@
     "@types/react-dom": "^19.2.3",
     "eslint": "^9.0.0",
     "eslint-config-next": "16.0.7",
+    "husky": "^9.1.7",
     "jest": "^30.2.0",
+    "lint-staged": "^16.4.0",
     "tailwindcss": "^4.1.17",
     "ts-jest": "^29.4.6",
     "tsx": "^4.7.0",
@@ -120,6 +123,14 @@
       "types": "./.mercato/generated/entities/*/index.ts",
       "default": "./.mercato/generated/entities/*/index.ts"
     }
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix"
+    ],
+    "*.{js,jsx,mjs,cjs}": [
+      "eslint --fix"
+    ]
   },
   "engines": {
     "node": ">=24.0.0"
