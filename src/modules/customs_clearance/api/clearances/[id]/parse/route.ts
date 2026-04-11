@@ -10,6 +10,7 @@ import {
   ClearanceStatus,
   DocumentType,
 } from '../../../../data/entities'
+import { ClassificationError } from '../../../../lib/document-classifier'
 import { customsClearanceTag } from '../../../openapi'
 
 export const metadata = {
@@ -230,6 +231,23 @@ export async function POST(_req: Request, ctx: { params: { id: string } }) {
   )
 }
 
+/**
+ * Builds a 400 response from a ClassificationError.
+ * Used by the workflow activity error handler to surface classification failures to the API.
+ */
+export function buildClassificationErrorResponse(err: ClassificationError): Response {
+  return new Response(
+    JSON.stringify({
+      error: 'classification_failed',
+      code: err.code,
+      message: err.message,
+      expected: err.details.expected,
+      actual: err.details.actual,
+    }),
+    { status: 400, headers: { 'content-type': 'application/json' } },
+  )
+}
+
 const pathParamsSchema = z.object({
   id: z.string().uuid(),
 })
@@ -247,6 +265,7 @@ const postDoc: OpenApiMethodDoc = {
     { status: 202, description: 'Parsing triggered.', schema: parseResponseSchema },
   ],
   errors: [
+    { status: 400, description: 'Document classification failed (missing, duplicate, or unknown types)', schema: z.object({ error: z.literal('classification_failed'), code: z.string(), message: z.string(), expected: z.array(z.string()).optional(), actual: z.record(z.string(), z.number()).optional() }) },
     { status: 401, description: 'Authentication required', schema: z.object({ error: z.string() }) },
     { status: 404, description: 'Clearance request not found', schema: z.object({ error: z.string() }) },
     { status: 422, description: 'Clearance is not in draft status', schema: z.object({ error: z.string() }) },

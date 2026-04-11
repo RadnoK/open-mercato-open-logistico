@@ -6,6 +6,16 @@ import { ClearanceStatus, DocumentType } from './entities'
 export const clearanceStatusSchema = z.nativeEnum(ClearanceStatus)
 export const documentTypeSchema = z.nativeEnum(DocumentType)
 
+// ── Document Classification Schema ────────────────────────────────────
+
+export const documentClassificationSchema = z.object({
+  documentType: z.enum(['bill_of_lading', 'commercial_invoice', 'packing_list', 'unknown']),
+  confidence: z.enum(['high', 'medium', 'low']),
+  reasoning: z.string(),
+})
+
+export type DocumentClassification = z.infer<typeof documentClassificationSchema>
+
 // ── LLM Extraction Schemas ─────────────────────────────────────────────
 
 export const billOfLadingSchema = z.object({
