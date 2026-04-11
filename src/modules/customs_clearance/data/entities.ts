@@ -1,4 +1,4 @@
-import { Entity, PrimaryKey, Property, Enum } from '@mikro-orm/core'
+import { Entity, PrimaryKey, Property, Enum, Index } from '@mikro-orm/core'
 
 export enum ClearanceStatus {
   DRAFT = 'draft',
@@ -8,6 +8,12 @@ export enum ClearanceStatus {
   CLASSIFYING = 'classifying',
   COMPLETED = 'completed',
   FAILED = 'failed',
+}
+
+export enum DocumentType {
+  BILL_OF_LADING = 'bill_of_lading',
+  COMMERCIAL_INVOICE = 'commercial_invoice',
+  PACKING_LIST = 'packing_list',
 }
 
 @Entity({ tableName: 'clearance_requests' })
@@ -50,6 +56,123 @@ export class ClearanceRequest {
 
   @Property({ name: 'completed_at', type: Date, nullable: true })
   completedAt?: Date | null
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
+@Entity({ tableName: 'clearance_documents' })
+export class ClearanceDocument {
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Index()
+  @Property({ name: 'clearance_request_id', type: 'uuid' })
+  clearanceRequestId!: string
+
+  @Enum({ items: () => DocumentType })
+  document_type!: DocumentType
+
+  @Property({ name: 'attachment_id', type: 'uuid', nullable: true })
+  attachmentId?: string | null
+
+  @Property({ name: 'raw_text', type: 'text', nullable: true })
+  rawText?: string | null
+
+  @Property({ name: 'extracted_data', type: 'jsonb', nullable: true })
+  extractedData?: unknown | null
+
+  @Property({ name: 'extraction_errors', type: 'jsonb', nullable: true })
+  extractionErrors?: string[] | null
+
+  @Index()
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Index()
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onUpdate: () => new Date() })
+  updatedAt: Date = new Date()
+
+  @Property({ name: 'deleted_at', type: Date, nullable: true })
+  deletedAt?: Date | null
+}
+
+@Entity({ tableName: 'clearance_items' })
+export class ClearanceItem {
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Index()
+  @Property({ name: 'clearance_request_id', type: 'uuid' })
+  clearanceRequestId!: string
+
+  @Property({ type: 'text' })
+  description!: string
+
+  @Property({ name: 'description_pl', type: 'text', nullable: true })
+  descriptionPl?: string | null
+
+  @Property({ type: 'decimal', precision: 12, scale: 4, nullable: true })
+  quantity?: string | null
+
+  @Property({ name: 'unit_price', type: 'decimal', precision: 14, scale: 4, nullable: true })
+  unitPrice?: string | null
+
+  @Property({ name: 'total_value', type: 'decimal', precision: 14, scale: 4, nullable: true })
+  totalValue?: string | null
+
+  @Property({ type: 'varchar', length: 10, nullable: true })
+  currency?: string | null
+
+  @Property({ name: 'gross_weight', type: 'decimal', precision: 12, scale: 4, nullable: true })
+  grossWeight?: string | null
+
+  @Property({ name: 'net_weight', type: 'decimal', precision: 12, scale: 4, nullable: true })
+  netWeight?: string | null
+
+  @Property({ name: 'container_number', type: 'varchar', length: 50, nullable: true })
+  containerNumber?: string | null
+
+  @Property({ type: 'varchar', length: 50, nullable: true })
+  vin?: string | null
+
+  @Property({ name: 'engine_number', type: 'varchar', length: 100, nullable: true })
+  engineNumber?: string | null
+
+  @Property({ name: 'hs_code_suggestions', type: 'jsonb', nullable: true })
+  hsCodeSuggestions?: unknown | null
+
+  @Property({ name: 'selected_hs_code', type: 'varchar', length: 20, nullable: true })
+  selectedHsCode?: string | null
+
+  @Property({ name: 'selected_hs_description', type: 'text', nullable: true })
+  selectedHsDescription?: string | null
+
+  @Property({ name: 'selected_hs_measures', type: 'jsonb', nullable: true })
+  selectedHsMeasures?: unknown | null
+
+  @Property({ name: 'consistency_errors', type: 'jsonb', nullable: true })
+  consistencyErrors?: unknown | null
+
+  @Index()
+  @Property({ name: 'organization_id', type: 'uuid' })
+  organizationId!: string
+
+  @Index()
+  @Property({ name: 'tenant_id', type: 'uuid' })
+  tenantId!: string
+
+  @Property({ name: 'created_at', type: Date, onCreate: () => new Date() })
+  createdAt: Date = new Date()
+
+  @Property({ name: 'updated_at', type: Date, onUpdate: () => new Date() })
+  updatedAt: Date = new Date()
 
   @Property({ name: 'deleted_at', type: Date, nullable: true })
   deletedAt?: Date | null
