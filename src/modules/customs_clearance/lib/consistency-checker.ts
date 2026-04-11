@@ -88,6 +88,23 @@ function compareFuzzyString(
   }
 }
 
+type Identifier = { type: string; value: string }
+
+function findSharedIdentifier(
+  source: Identifier[] | undefined | null,
+  targets: (Identifier[] | undefined | null)[],
+): Identifier | null {
+  if (!source?.length) return null
+  for (const id of source) {
+    for (const target of targets) {
+      if (target?.some((t) => t.type === id.type && t.value === id.value)) {
+        return id
+      }
+    }
+  }
+  return null
+}
+
 export function checkConsistency(
   billOfLading: BillOfLadingData,
   commercialInvoice: CommercialInvoiceData,
@@ -150,15 +167,17 @@ export function checkConsistency(
   for (let i = 0; i < invoiceItems.length; i++) {
     const invItem = invoiceItems[i]
 
-    // Try to match by container+VIN, fall back to position
-    const plItem = packingItems.find((p) =>
-      (invItem.vin && p.vin && invItem.vin === p.vin) ||
-      (invItem.containerNumber && p.containerNumber && invItem.containerNumber === p.containerNumber && !invItem.vin),
-    ) ?? packingItems[i]
+    // Try to match by shared identifier, then container number, then position
+    const sharedId = findSharedIdentifier(invItem.identifiers, packingItems.map((p) => p.identifiers))
+    const plItem = sharedId
+      ? packingItems.find((p) => p.identifiers?.some((id) => id.type === sharedId.type && id.value === sharedId.value))
+      : packingItems.find((p) =>
+          invItem.containerNumber && p.containerNumber && invItem.containerNumber === p.containerNumber,
+        ) ?? packingItems[i]
 
     if (!plItem) continue
 
-    const label = invItem.vin ? `Item VIN:${invItem.vin}` : `Item #${i + 1}`
+    const label = sharedId ? `Item ${sharedId.type}:${sharedId.value}` : `Item #${i + 1}`
 
     push(compareNumeric(
       `${label} — Gross Weight (kg)`,
