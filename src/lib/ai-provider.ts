@@ -1,45 +1,58 @@
 /**
  * Unified AI provider layer for the customs_clearance pipeline.
  *
- * Goal: no hard coupling to any specific AI vendor in the codebase. Chat and
- * embeddings are configured via environment variables and can be swapped
- * without touching call sites.
+ * Goal: no hard coupling to any specific AI vendor. Chat and embeddings are
+ * configured via environment variables and can be swapped without touching
+ * call sites. Built on the official `openai` npm SDK, which is wire-compatible
+ * with OpenRouter and any other OpenAI-API-compatible endpoint.
  *
  * ┌────────────────┬─────────────────────────────────────────────────────────┐
  * │ Layer          │ Mechanism                                                │
  * ├────────────────┼─────────────────────────────────────────────────────────┤
- * │ Chat           │ @ai-sdk/openai via OpenRouter (OpenAI-compatible)        │
- * │ Embeddings     │ @ai-sdk/openai with a custom baseURL (OpenAI-compatible) │
+ * │ Chat           │ `openai` SDK → OpenRouter (OpenAI-compatible)            │
+ * │ Embeddings     │ `openai` SDK → provider of choice (OpenAI/Google/Voyage) │
  * └────────────────┴─────────────────────────────────────────────────────────┘
- *
- * OpenRouter provides a single API key to access models from multiple
- * providers (OpenAI, Anthropic, Google, etc.) via an OpenAI-compatible
- * endpoint. Model IDs use the `provider/model` format.
  *
  * Environment variables
  * ---------------------
  * Chat (OpenRouter):
- *   OPENROUTER_API_KEY             Required. Your OpenRouter API key.
- *   OPENROUTER_MODEL               Optional override, e.g. 'anthropic/claude-sonnet-4.6'.
- *                                   Default: 'openai/gpt-4.1'.
- *   OPENROUTER_CLASSIFICATION_MODEL  Optional. Separate model for document classification.
- *   OPENROUTER_PARSING_MODEL         Optional. Separate model for document parsing.
- *   OPENROUTER_RERANKING_MODEL       Optional. Separate model for HS code re-ranking.
+ *   OPENROUTER_API_KEY               Required. Your OpenRouter API key.
+ *   OPENROUTER_MODEL                 Optional override, e.g. 'anthropic/claude-sonnet-4.6'.
+ *                                    Default: 'openai/gpt-4.1'.
+ *   OPENROUTER_CLASSIFICATION_MODEL  Optional. Per-task override for classification.
+ *   OPENROUTER_PARSING_MODEL         Optional. Per-task override for parsing.
+ *   OPENROUTER_RERANKING_MODEL       Optional. Per-task override for HS code reranking.
+ *   OPENROUTER_MATCHING_MODEL        Optional. Per-task override for item matching.
  *
  * Embeddings (OpenAI-compatible endpoint):
  *   EMBEDDING_BASE_URL   Required. E.g.
- *                          - 'https://api.openai.com/v1' (OpenAI native)
- *                          - 'https://generativelanguage.googleapis.com/v1beta/openai' (Google)
- *                          - 'https://api.voyageai.com/v1' (Voyage)
- *                          - 'https://api.mistral.ai/v1' (Mistral)
+ *                          - 'https://api.openai.com/v1'
+ *                          - 'https://generativelanguage.googleapis.com/v1beta/openai'
+ *                          - 'https://api.voyageai.com/v1'
  *   EMBEDDING_API_KEY    Required. Provider-specific API key.
  *   EMBEDDING_MODEL      Optional override. Default: 'text-embedding-3-small'.
  */
 
-import { createOpenAI } from '@ai-sdk/openai'
-import type { LanguageModel } from 'ai'
+import OpenAI from 'openai'
 
-type EmbeddingModel = ReturnType<ReturnType<typeof createOpenAI>['textEmbeddingModel']>
+// ---------------------------------------------------------------------------
+// Shared types
+// ---------------------------------------------------------------------------
+
+/**
+ * Opaque handle that pairs a configured `OpenAI` client with a model id. Pass
+ * to `generateStructured` / `embedTexts` helpers. Kept as a plain object (not
+ * a class) so tests can construct fakes without needing the real SDK.
+ */
+export interface ChatModelRef {
+  client: OpenAI
+  model: string
+}
+
+export interface EmbeddingModelRef {
+  client: OpenAI
+  model: string
+}
 
 // ---------------------------------------------------------------------------
 // Chat layer — OpenRouter
@@ -48,91 +61,55 @@ type EmbeddingModel = ReturnType<ReturnType<typeof createOpenAI>['textEmbeddingM
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
 const DEFAULT_MODEL = 'openai/gpt-4.1'
 
-/**
- * Lazily creates the OpenRouter AI provider.
- */
-function getProvider() {
+function requireOpenRouterKey(): string {
   const apiKey = process.env.OPENROUTER_API_KEY
   if (!apiKey) {
-    throw new Error(
-      'No AI provider configured. Set OPENROUTER_API_KEY.',
-    )
+    throw new Error('No AI provider configured. Set OPENROUTER_API_KEY.')
   }
-  return createOpenAI({ baseURL: OPENROUTER_BASE_URL, apiKey })
+  return apiKey
+}
+
+function openRouterClient(): OpenAI {
+  return new OpenAI({ baseURL: OPENROUTER_BASE_URL, apiKey: requireOpenRouterKey() })
 }
 
 /**
- * Fails early when no AI provider is configured.
+ * Fails early when the chat provider is not configured. Call at boundary code
+ * (API routes, workers) to get a readable error instead of an obscure auth
+ * failure deep in the pipeline.
  */
 export function assertChatConfigured(): void {
-  if (!process.env.OPENROUTER_API_KEY) {
-    throw new Error(
-      'No AI provider configured. Set OPENROUTER_API_KEY.',
-    )
-  }
+  requireOpenRouterKey()
 }
 
-/**
- * Returns the configured chat model for `generateText`/`streamText`.
- *
- * Usage:
- *
- *   import { generateText } from 'ai'
- *   import { getChatModel } from '@/lib/ai-provider'
- *
- *   const result = await generateText({
- *     model: getChatModel(),
- *     prompt: '...',
- *   })
- */
-export function getChatModel(): LanguageModel {
-  const modelId = process.env.OPENROUTER_MODEL || DEFAULT_MODEL
-  return getProvider()(modelId)
+function chatRef(modelEnv: string | undefined): ChatModelRef {
+  const model = modelEnv || process.env.OPENROUTER_MODEL || DEFAULT_MODEL
+  return { client: openRouterClient(), model }
 }
 
-/**
- * Model for document-type classification (B/L vs Invoice vs Packing List).
- * Falls back to the main chat model when no override is set.
- */
-export function getClassificationModel(): LanguageModel {
-  const modelId =
-    process.env.OPENROUTER_CLASSIFICATION_MODEL ||
-    process.env.OPENROUTER_MODEL ||
-    DEFAULT_MODEL
-  return getProvider()(modelId)
+/** Default chat model. Used by `generateText`-like helpers. */
+export function getChatModel(): ChatModelRef {
+  return chatRef(undefined)
 }
 
-/**
- * Model for structured document extraction (B/L, Invoice, Packing List).
- */
-export function getParsingModel(): LanguageModel {
-  const modelId =
-    process.env.OPENROUTER_PARSING_MODEL ||
-    process.env.OPENROUTER_MODEL ||
-    DEFAULT_MODEL
-  return getProvider()(modelId)
+/** Document-type classification (B/L vs Invoice vs Packing List). */
+export function getClassificationModel(): ChatModelRef {
+  return chatRef(process.env.OPENROUTER_CLASSIFICATION_MODEL)
 }
 
-/**
- * Model for HS code candidate re-ranking.
- */
-export function getRerankingModel(): LanguageModel {
-  const modelId =
-    process.env.OPENROUTER_RERANKING_MODEL ||
-    process.env.OPENROUTER_MODEL ||
-    DEFAULT_MODEL
-  return getProvider()(modelId)
+/** Structured document extraction (B/L, Invoice, Packing List). */
+export function getParsingModel(): ChatModelRef {
+  return chatRef(process.env.OPENROUTER_PARSING_MODEL)
 }
 
-/**
- * Model for cross-document item matching (OPE-98).
- */
-export function getMatchingModel(): LanguageModel {
-  const modelId =
-    process.env.OPENROUTER_MATCHING_MODEL ||
-    process.env.OPENROUTER_MODEL ||
-    DEFAULT_MODEL
-  return getProvider()(modelId)
+/** HS code candidate re-ranking. */
+export function getRerankingModel(): ChatModelRef {
+  return chatRef(process.env.OPENROUTER_RERANKING_MODEL)
+}
+
+/** Cross-document item matching (OPE-98). */
+export function getMatchingModel(): ChatModelRef {
+  return chatRef(process.env.OPENROUTER_MATCHING_MODEL)
 }
 
 // ---------------------------------------------------------------------------
@@ -141,10 +118,6 @@ export function getMatchingModel(): LanguageModel {
 
 const DEFAULT_EMBEDDING_MODEL = 'text-embedding-3-small'
 
-/**
- * Resolves the embedding provider configuration from the environment.
- * Throws with a clear message when required variables are missing.
- */
 export function getEmbeddingConfig(): { baseUrl: string; apiKey: string; model: string } {
   const baseUrl = process.env.EMBEDDING_BASE_URL
   const apiKey = process.env.EMBEDDING_API_KEY
@@ -162,22 +135,7 @@ export function getEmbeddingConfig(): { baseUrl: string; apiKey: string; model: 
   }
 }
 
-/**
- * Returns an embedding model instance suitable for `embed`/`embedMany` from
- * the `ai` SDK. The returned model is backed by `@ai-sdk/openai` pointed at
- * a custom base URL — any provider exposing the OpenAI-compatible embeddings
- * endpoint works.
- *
- * Usage:
- *
- *   import { embedMany } from 'ai'
- *   import { getEmbeddingModel } from '@/lib/ai-provider'
- *
- *   const model = getEmbeddingModel()
- *   const { embeddings } = await embedMany({ model, values: texts })
- */
-export function getEmbeddingModel(): EmbeddingModel {
+export function getEmbeddingModel(): EmbeddingModelRef {
   const { baseUrl, apiKey, model } = getEmbeddingConfig()
-  const provider = createOpenAI({ baseURL: baseUrl, apiKey })
-  return provider.textEmbeddingModel(model)
+  return { client: new OpenAI({ baseURL: baseUrl, apiKey }), model }
 }

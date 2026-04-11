@@ -1,6 +1,6 @@
-import { generateObject } from 'ai'
 import type { ZodSchema } from 'zod'
 import { getParsingModel } from '../../../lib/ai-provider'
+import { generateStructured } from '../../../lib/ai/structured-output'
 import { DocumentType } from '../data/entities'
 import {
   billOfLadingSchema,
@@ -24,6 +24,12 @@ const labelByType: Record<DocumentType, string> = {
   [DocumentType.PACKING_LIST]: 'Packing List',
 }
 
+const schemaNameByType: Record<DocumentType, string> = {
+  [DocumentType.BILL_OF_LADING]: 'bill_of_lading',
+  [DocumentType.COMMERCIAL_INVOICE]: 'commercial_invoice',
+  [DocumentType.PACKING_LIST]: 'packing_list',
+}
+
 export function getSchemaForDocumentType(documentType: DocumentType): ZodSchema {
   return schemaByType[documentType]
 }
@@ -41,9 +47,10 @@ export async function parseDocument(
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
-      const result = await generateObject({
+      const result = await generateStructured({
         model: getParsingModel(),
         schema,
+        schemaName: schemaNameByType[documentType],
         system: SYSTEM_PROMPT,
         prompt: `Extract all fields from this ${label} document:\n\n${rawText}`,
       })

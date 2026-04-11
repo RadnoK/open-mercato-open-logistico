@@ -5,13 +5,13 @@ import { ClassificationError } from '../document-classifier'
 // Mock ai-provider to avoid env var checks
 vi.mock('../../../../lib/ai-provider', () => ({
   assertChatConfigured: vi.fn(),
-  getClassificationModel: vi.fn(() => 'test/model'),
+  getClassificationModel: vi.fn(() => ({ client: {}, model: 'test/model' })),
 }))
 
-// Mock the `ai` SDK's generateObject
-const mockGenerateObject = vi.fn()
-vi.mock('ai', () => ({
-  generateObject: (...args: unknown[]) => mockGenerateObject(...args),
+// Mock generateStructured — replaces the old `ai` SDK's generateObject.
+const mockGenerateStructured = vi.fn()
+vi.mock('../../../../lib/ai/structured-output', () => ({
+  generateStructured: (...args: unknown[]) => mockGenerateStructured(...args),
 }))
 
 // Import after mocks are set up
@@ -23,43 +23,43 @@ const PL_CLASSIFICATION: DocumentClassification = { documentType: 'packing_list'
 const UNKNOWN_CLASSIFICATION: DocumentClassification = { documentType: 'unknown', confidence: 'medium', reasoning: 'Does not match any known document type' }
 
 beforeEach(() => {
-  mockGenerateObject.mockReset()
+  mockGenerateStructured.mockReset()
 })
 
 describe('classifyDocument', () => {
   it('returns a valid DocumentClassification for bill_of_lading', async () => {
-    mockGenerateObject.mockResolvedValue({ object: BL_CLASSIFICATION })
+    mockGenerateStructured.mockResolvedValue({ object: BL_CLASSIFICATION })
     const result = await classifyDocument('BL number: MAEU123...')
     expect(result).toEqual(BL_CLASSIFICATION)
     expect(documentClassificationSchema.parse(result)).toBeTruthy()
   })
 
   it('returns a valid DocumentClassification for commercial_invoice', async () => {
-    mockGenerateObject.mockResolvedValue({ object: INV_CLASSIFICATION })
+    mockGenerateStructured.mockResolvedValue({ object: INV_CLASSIFICATION })
     const result = await classifyDocument('Invoice No: INV-2026...')
     expect(result).toEqual(INV_CLASSIFICATION)
     expect(documentClassificationSchema.parse(result)).toBeTruthy()
   })
 
   it('returns a valid DocumentClassification for packing_list', async () => {
-    mockGenerateObject.mockResolvedValue({ object: PL_CLASSIFICATION })
+    mockGenerateStructured.mockResolvedValue({ object: PL_CLASSIFICATION })
     const result = await classifyDocument('Packing List...')
     expect(result).toEqual(PL_CLASSIFICATION)
     expect(documentClassificationSchema.parse(result)).toBeTruthy()
   })
 
   it('returns a valid DocumentClassification for unknown', async () => {
-    mockGenerateObject.mockResolvedValue({ object: UNKNOWN_CLASSIFICATION })
+    mockGenerateStructured.mockResolvedValue({ object: UNKNOWN_CLASSIFICATION })
     const result = await classifyDocument('Random unrelated text')
     expect(result).toEqual(UNKNOWN_CLASSIFICATION)
     expect(documentClassificationSchema.parse(result)).toBeTruthy()
   })
 
   it('truncates rawText to 4000 characters', async () => {
-    mockGenerateObject.mockResolvedValue({ object: BL_CLASSIFICATION })
+    mockGenerateStructured.mockResolvedValue({ object: BL_CLASSIFICATION })
     const longText = 'x'.repeat(10000)
     await classifyDocument(longText)
-    const prompt = mockGenerateObject.mock.calls[0][0].prompt as string
+    const prompt = mockGenerateStructured.mock.calls[0][0].prompt as string
     // "Classify this document:\n\n" prefix + 4000 chars
     expect(prompt.length).toBeLessThanOrEqual(4000 + 30)
   })
@@ -68,7 +68,7 @@ describe('classifyDocument', () => {
 describe('classifyAndValidateSet', () => {
   it('returns ClassifiedSet when all 3 types are present', async () => {
     let callIndex = 0
-    mockGenerateObject.mockImplementation(() => {
+    mockGenerateStructured.mockImplementation(() => {
       const classifications = [BL_CLASSIFICATION, INV_CLASSIFICATION, PL_CLASSIFICATION]
       return Promise.resolve({ object: classifications[callIndex++] })
     })
@@ -99,7 +99,7 @@ describe('classifyAndValidateSet', () => {
 
   it('throws ClassificationError with code missing_type when a type is missing', async () => {
     let callIndex = 0
-    mockGenerateObject.mockImplementation(() => {
+    mockGenerateStructured.mockImplementation(() => {
       const classifications = [BL_CLASSIFICATION, INV_CLASSIFICATION]
       return Promise.resolve({ object: classifications[callIndex++] })
     })
@@ -122,7 +122,7 @@ describe('classifyAndValidateSet', () => {
 
   it('throws ClassificationError with code duplicate_type when a type appears twice', async () => {
     let callIndex = 0
-    mockGenerateObject.mockImplementation(() => {
+    mockGenerateStructured.mockImplementation(() => {
       const classifications = [INV_CLASSIFICATION, INV_CLASSIFICATION, PL_CLASSIFICATION]
       return Promise.resolve({ object: classifications[callIndex++] })
     })
@@ -143,7 +143,7 @@ describe('classifyAndValidateSet', () => {
   it('throws ClassificationError with code low_confidence when confidence is low', async () => {
     const LOW_CONF_BL: DocumentClassification = { documentType: 'bill_of_lading', confidence: 'low', reasoning: 'Uncertain match' }
     let callIndex = 0
-    mockGenerateObject.mockImplementation(() => {
+    mockGenerateStructured.mockImplementation(() => {
       const classifications = [LOW_CONF_BL, INV_CLASSIFICATION, PL_CLASSIFICATION]
       return Promise.resolve({ object: classifications[callIndex++] })
     })
@@ -164,7 +164,7 @@ describe('classifyAndValidateSet', () => {
 
   it('throws ClassificationError with code unknown_type when a document is unknown', async () => {
     let callIndex = 0
-    mockGenerateObject.mockImplementation(() => {
+    mockGenerateStructured.mockImplementation(() => {
       const classifications = [BL_CLASSIFICATION, UNKNOWN_CLASSIFICATION, PL_CLASSIFICATION]
       return Promise.resolve({ object: classifications[callIndex++] })
     })
