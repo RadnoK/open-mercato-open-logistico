@@ -170,6 +170,26 @@ export const clearanceRequestListItemSchema = z.object({
   completed_at: z.coerce.date().nullable().optional(),
 })
 
+// ── ClearanceRequest Detail ───────────────────────────────────────────
+
+export const clearanceRequestDetailSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  status: clearanceStatusSchema,
+  organization_id: z.string().nullable(),
+  tenant_id: z.string().nullable(),
+  bill_of_lading_attachment_id: z.string().nullable(),
+  commercial_invoice_attachment_id: z.string().nullable(),
+  packing_list_attachment_id: z.string().nullable(),
+  consistency_report: z.unknown().nullable(),
+  created_by: z.string().nullable(),
+  created_at: z.coerce.date(),
+  updated_at: z.coerce.date(),
+  completed_at: z.coerce.date().nullable(),
+  documents: z.array(z.unknown()),
+  items: z.array(z.unknown()),
+})
+
 // ── ClearanceItem Validators ───────────────────────────────────────────
 
 export const createClearanceItemSchema = z.object({
