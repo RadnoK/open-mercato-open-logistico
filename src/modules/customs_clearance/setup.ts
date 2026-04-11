@@ -2,6 +2,52 @@ import type { ModuleSetupConfig } from '@open-mercato/shared/modules/setup'
 
 const WORKFLOW_ID = 'customs_clearance_processing'
 
+/**
+ * Daily ISZTAR4 reindex cron (OPE-103).
+ *
+ * One system-scoped schedule per language — the OPE-90 worker takes one
+ * `{ language }` payload per job, and running both in a single cron would
+ * serialize them on the concurrency-1 `customs-clearance-index` queue with
+ * no benefit. Independent schedules let the scheduler enqueue both at 03:00
+ * and the queue handles them one at a time.
+ *
+ * Registration is idempotent by id — safe to re-run seedDefaults per tenant
+ * (SchedulerService.register() upserts).
+ */
+type HsIndexSchedule = { id: string; name: string; language: 'EN' | 'PL' }
+const HS_INDEX_SCHEDULES: HsIndexSchedule[] = [
+  {
+    id: 'customs_clearance.hs_index.reindex.en',
+    name: 'Customs Clearance — HS code index daily reindex (EN)',
+    language: 'EN',
+  },
+  {
+    id: 'customs_clearance.hs_index.reindex.pl',
+    name: 'Customs Clearance — HS code index daily reindex (PL)',
+    language: 'PL',
+  },
+]
+
+type SchedulerServiceLike = {
+  register: (registration: {
+    id: string
+    name: string
+    description?: string
+    scopeType: 'system' | 'organization' | 'tenant'
+    organizationId?: string
+    tenantId?: string
+    scheduleType: 'cron' | 'interval'
+    scheduleValue: string
+    timezone?: string
+    targetType: 'queue' | 'command'
+    targetQueue?: string
+    targetPayload?: unknown
+    sourceType?: 'user' | 'module'
+    sourceModule?: string
+    isEnabled?: boolean
+  }) => Promise<void>
+}
+
 const workflowDefinition = {
   steps: [
     { stepId: 'start', stepName: 'Start', stepType: 'START', description: 'Clearance request created with uploaded documents' },
@@ -112,6 +158,41 @@ export const setup: ModuleSetupConfig = {
     })
     ctx.em.persist(workflow)
     await ctx.em.flush()
+
+    // Register the daily ISZTAR4 reindex cron schedules (OPE-103). System-
+    // scoped, so they only get persisted once even though seedDefaults runs
+    // per tenant — the scheduler upserts by id. Fail soft if the scheduler
+    // module is absent so tenant init keeps working.
+    let schedulerService: SchedulerServiceLike | null = null
+    try {
+      schedulerService = ctx.container.resolve<SchedulerServiceLike>('schedulerService')
+    } catch {
+      // eslint-disable-next-line no-console
+      console.warn(
+        '[customs_clearance] schedulerService not available — skipping HS index cron registration',
+      )
+    }
+
+    if (schedulerService) {
+      for (const schedule of HS_INDEX_SCHEDULES) {
+        await schedulerService.register({
+          id: schedule.id,
+          name: schedule.name,
+          description:
+            'Rebuilds the customs_clearance_hs_code_index table from the ISZTAR4 nomenclature tree. Idempotent — the worker skips entries whose (code, language, source_date, embedding_model) already matches.',
+          scopeType: 'system',
+          scheduleType: 'cron',
+          scheduleValue: '0 3 * * *',
+          timezone: 'UTC',
+          targetType: 'queue',
+          targetQueue: 'customs-clearance-index',
+          targetPayload: { language: schedule.language },
+          sourceType: 'module',
+          sourceModule: 'customs_clearance',
+          isEnabled: true,
+        })
+      }
+    }
   },
 }
 
