@@ -270,14 +270,15 @@ export async function parseDocument(
 ): Promise<{ data: any; errors: string[] }> {
   const systemPrompt = `You are a customs document parser. Extract structured data from the provided shipping document text. Be precise with numbers, dates, and identifiers. If a field is not present in the document, omit it.`
 
-  const result = await generateObject({
+  // AI SDK v6: use generateText with Output.object({ schema }) — generateObject was removed.
+  const result = await generateText({
     model: getParsingModel(),
-    schema,
     system: systemPrompt,
     prompt: `Extract all fields from this ${documentType} document:\n\n${rawText}`,
+    experimental_output: Output.object({ schema }),
   })
 
-  return { data: result.object, errors: [] }
+  return { data: result.experimental_output, errors: [] }
 }
 ```
 
@@ -374,107 +375,207 @@ export function checkConsistency(
 }
 ```
 
-### Phase 4: ISZTAR4 Integration & HS Code Classification
+### Phase 4: ISZTAR4 Integration & Hybrid HS Code Classification
 
 #### ISZTAR4 Client
+
+Exposes the ISZTAR4 REST API with caching, timeout handling, and tree-walking helpers. Implemented as a class so it can be constructor-injected with a shared `cacheService` and tenant scope. Cache keys embed the `date` so each day's snapshot is a distinct entry — no TTL field needed.
 
 ```typescript
 // lib/isztar-client.ts
 
-const BASE_URL = 'https://ext-isztar4.mf.gov.pl/tariff/rest'
+export class IsztarClient {
+  constructor(options?: {
+    baseUrl?: string              // default https://ext-isztar4.mf.gov.pl/tariff/rest
+    timeoutMs?: number            // default 15000 (gov API is slow)
+    cache?: IsztarCache           // tag-based cache; optional
+    tenantId?: string             // used only for cache tag scoping
+  })
 
-export async function getGoodsNomenclatureCodes(
-  page: number,
-  language: 'EN' | 'PL' = 'PL',
-  date?: string,
-): Promise<NomenclatureTree> {
-  const params = new URLSearchParams({ page: String(page), language })
-  if (date) params.set('date', date)
-  const response = await fetch(`${BASE_URL}/goods-nomenclature/codes?${params}`)
-  return response.json()
+  async getGoodsNomenclatureCodes(page: number, language?: IsztarLanguage, date?: string): Promise<IsztarCodesResponse>
+  async getMeasures(nomenclatureCode: string, language?: IsztarLanguage, date?: string): Promise<IsztarMeasuresResponse>
+
+  // Async generator used by the vector-index ingest worker (Phase 4b).
+  // Walks pages 1..N until an empty/404 response.
+  async *iterateGoodsNomenclaturePages(language?, date?, maxPages?): AsyncGenerator<{ page, tree }>
 }
 
-export async function getMeasures(
-  nomenclatureCode: string,
-  language: 'EN' | 'PL' = 'PL',
-  date?: string,
-): Promise<MeasuresResponse> {
-  const code = nomenclatureCode.padEnd(10, '0')
-  const params = new URLSearchParams({ nomenclatureCode: code, language })
-  if (date) params.set('date', date)
-  const response = await fetch(`${BASE_URL}/goods-nomenclature/measures?${params}`)
-  return response.json()
-}
+export function padNomenclatureCode(code: string): string   // right-pad to 10 digits
+export function flattenNomenclatureTree(root, opts?): FlattenedNomenclatureEntry[]
 ```
 
-#### HS Code Search Strategy
+Errors surface as `IsztarError` with `{ endpoint, status?, cause? }` so upstream callers can distinguish transport vs. upstream failures. The cache is tag-based (`['isztar4', 'tenant:${tenantId}']`) per `.ai/guides/cache.md`.
 
-ISZTAR4 does not have a text search endpoint. The `/goods-nomenclature/codes` endpoint returns paginated sections of the tariff tree. Strategy:
+#### HS Code Search Strategy — Hybrid (vector + LLM fallback)
 
-1. **LLM-assisted chapter identification**: Send the product description to the LLM and ask it to identify the likely 2-digit HS chapter (e.g., "87" for vehicles) and 4-digit heading.
-2. **Fetch the chapter tree**: Use the ISZTAR4 codes endpoint with the right page number (sections map to pages).
-3. **LLM-assisted filtering**: From the subtree, ask the LLM to rank the 5 most likely 10-digit codes for the product.
-4. **Fetch measures**: For each candidate code, call the measures endpoint to get duty rates.
-5. **Present to agent**: Show candidates with descriptions and duty rates. Agent selects one.
+ISZTAR4 has no text search endpoint. The original spec proposed LLM-tree-walking (LLM guesses chapter → fetch subtree → LLM ranks). We replace that with a **hybrid strategy** that prefers semantic search over a local pgvector index and falls back to LLM-tree-walking when the index is empty or returns no good match.
+
+1. **Embed the query**: concatenate `itemDescription` (EN) and `itemDescriptionPl` (PL) and embed them via `lib/embedding-provider.ts`. See Phase 4b for the provider.
+2. **Vector search first**: run a similarity query against `customs_clearance_hs_code_index` ordered by cosine distance (`embedding <=> $1`), `LIMIT 20`. Returns `VectorCandidate[]` with code, description, path, and distance.
+3. **Fallback decision**: if the index is empty for the requested `(language, source_date)` **or** the top similarity distance is above a threshold (`vectorDistanceThreshold`, default `0.45`), fall back to the legacy **LLM-tree-walk** (LLM picks chapter → fetch `/goods-nomenclature/codes` → `flattenNomenclatureTree` → LLM ranks). The tree-walk path is kept for cold-start and for products whose descriptions don't match any indexed text well.
+4. **LLM reranker**: pass the top 20 candidates (from whichever branch produced them) to the LLM with `generateObject` and have it pick the top 5 with `confidence` + `reasoning`. Uses the same OpenRouter provider as document parsing.
+5. **Enrich with measures**: for each of the 5 ranked candidates, call `IsztarClient.getMeasures(code, 'EN')` to get duty rates. Return `HsCodeSuggestion[]`.
 
 ```typescript
 // lib/hs-code-search.ts
 
+export interface HsCodeSuggestion {
+  code: string                    // 10-digit padded
+  description: string
+  confidence: 'high' | 'medium' | 'low'
+  reasoning: string
+  dutyRate?: string
+  measures?: IsztarTariffMeasure[]
+  source: 'vector' | 'tree-walk'  // which branch produced this
+}
+
 export async function suggestHsCodes(
   itemDescription: string,
-  itemDescriptionPl: string,
-): Promise<HsCodeSuggestion[]> {
-  // Step 1: Ask LLM for likely HS chapter and heading
-  const { object: classification } = await generateObject({
-    model: getParsingModel(),
-    schema: z.object({
-      chapterCode: z.string().describe('2-digit HS chapter code'),
-      headingCode: z.string().describe('4-digit HS heading code'),
-      reasoning: z.string(),
-      alternativeHeadings: z.array(z.string()).optional(),
-    }),
-    system: 'You are an EU customs tariff expert. Given a product description, identify the most likely HS chapter (2-digit) and heading (4-digit) from the Combined Nomenclature.',
-    prompt: `Product: ${itemDescription}\nPolish: ${itemDescriptionPl}`,
-  })
+  itemDescriptionPl?: string,
+  opts?: {
+    em: EntityManager
+    client: IsztarClient
+    embedder: { embedBatch(texts: string[]): Promise<number[][]> }
+    language?: 'EN' | 'PL'
+    vectorDistanceThreshold?: number   // default 0.45
+    topK?: number                      // default 20 for candidates, 5 for final
+  },
+): Promise<HsCodeSuggestion[]>
+```
 
-  // Step 2: Fetch the relevant section from ISZTAR4
-  const sectionPage = chapterToPage(classification.chapterCode)
-  const tree = await getGoodsNomenclatureCodes(sectionPage, 'EN')
+The function is **DI-free** — it takes its dependencies via `opts`. The API route (OPE-69) resolves DI tokens from the Awilix container and passes them in. This lets OPE-68 ship before the vector index table exists: if the table is missing, the vector branch returns `[]` and the tree-walk fallback runs — exactly the original spec algorithm.
 
-  // Step 3: Extract candidate 10-digit codes from the subtree
-  const candidates = flattenTree(tree, classification.headingCode)
+### Phase 4b: HS Code Vector Index
 
-  // Step 4: Ask LLM to rank candidates
-  const { object: ranked } = await generateObject({
-    model: getParsingModel(),
-    schema: z.object({
-      rankedCodes: z.array(z.object({
-        code: z.string(),
-        description: z.string(),
-        confidence: z.enum(['high', 'medium', 'low']),
-        reasoning: z.string(),
-      })).max(10),
-    }),
-    prompt: `Product: ${itemDescription}\n\nCandidate HS codes:\n${candidates.map(c => `${c.code} - ${c.description}`).join('\n')}\n\nRank the top codes by relevance.`,
-  })
+The HS code catalogue is ~15k leaf codes in a tree. LLM-only classification requires 2+ model calls per item and systematically misses codes when the LLM guesses the wrong chapter. A local semantic index over the tree gives broader recall, cuts runtime LLM cost, and still lets the LLM handle the final ranking.
 
-  // Step 5: Fetch measures for top candidates
-  const suggestions: HsCodeSuggestion[] = []
-  for (const code of ranked.rankedCodes.slice(0, 5)) {
-    const measures = await getMeasures(code.code)
-    suggestions.push({
-      code: code.code,
-      description: code.description,
-      confidence: code.confidence,
-      reasoning: code.reasoning,
-      dutyRate: measures.tariffMeasures?.[0]?.dutyAmount,
-      measures: measures.tariffMeasures,
-    })
-  }
+#### Entity
 
-  return suggestions
+```typescript
+// src/modules/customs_clearance/data/entities.ts
+
+@Entity({ tableName: 'customs_clearance_hs_code_index' })
+export class HsCodeIndexEntry {
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ type: 'text' })
+  code!: string                            // 10-digit, padded
+
+  @Property({ type: 'text' })
+  chapter!: string                         // 2 digits
+
+  @Property({ type: 'text' })
+  heading!: string                         // 4 digits
+
+  @Property({ type: 'text' })
+  description!: string
+
+  @Property({ name: 'path_descriptions', type: 'jsonb' })
+  pathDescriptions!: string[]              // ancestor descriptions, root → leaf
+
+  @Property({ type: 'text', default: 'EN' })
+  language: string = 'EN'
+
+  @Property({ name: 'embedding', type: 'vector' as any, columnType: 'vector(768)' })
+  embedding!: number[]                     // text-embedding-004 default
+
+  @Property({ name: 'embedding_model', type: 'text' })
+  embeddingModel!: string
+
+  @Property({ name: 'source_date', type: 'date' })
+  sourceDate!: Date
+
+  @Property({ name: 'indexed_at', type: Date, onCreate: () => new Date() })
+  indexedAt: Date = new Date()
 }
 ```
+
+**Not tenant-scoped**: HS tariff data is public and identical across tenants. Single shared table keeps the index small and avoids duplicating embeddings per tenant.
+
+#### Migration
+
+Hand-edit the generated migration to install `pgvector` and create the HNSW index:
+
+```typescript
+override async up(): Promise<void> {
+  this.addSql(`CREATE EXTENSION IF NOT EXISTS vector;`)
+  this.addSql(`
+    CREATE TABLE "customs_clearance_hs_code_index" (
+      "id" uuid NOT NULL DEFAULT gen_random_uuid(),
+      "code" text NOT NULL,
+      "chapter" text NOT NULL,
+      "heading" text NOT NULL,
+      "description" text NOT NULL,
+      "path_descriptions" jsonb NOT NULL,
+      "language" text NOT NULL DEFAULT 'EN',
+      "embedding" vector(768) NOT NULL,
+      "embedding_model" text NOT NULL,
+      "source_date" date NOT NULL,
+      "indexed_at" timestamptz NOT NULL,
+      CONSTRAINT "customs_clearance_hs_code_index_pkey" PRIMARY KEY ("id"),
+      CONSTRAINT "customs_clearance_hs_code_index_uniq" UNIQUE ("code", "language", "source_date")
+    );
+  `)
+  this.addSql(`CREATE INDEX "customs_clearance_hs_code_index_hnsw" ON "customs_clearance_hs_code_index" USING hnsw (embedding vector_cosine_ops);`)
+  this.addSql(`CREATE INDEX "customs_clearance_hs_code_index_lookup" ON "customs_clearance_hs_code_index" ("language", "source_date", "chapter");`)
+}
+```
+
+#### Embedding Provider
+
+The module exposes a thin `lib/embedding-provider.ts` wrapper around the `ai` SDK's `embedMany`. The underlying embedding model is selected by whichever provider credentials the host environment makes available — the module does not hard-code a specific provider. Chat-completions gateways (e.g. OpenRouter) are not used for embeddings; a dedicated embedding-capable provider is required.
+
+Target dimensionality is 768 (Combined Nomenclature descriptions are short; 768 dims are sufficient for cosine retrieval). Providers that return larger vectors are truncated on write. The exact model name and credential resolution are delegated to the host's existing environment conventions — see `.env.example` in this repo for the "Embedding Provider Configuration" section.
+
+```typescript
+// lib/embedding-provider.ts
+
+export interface Embedder {
+  model: string
+  dimensions: number
+  embedBatch(texts: string[]): Promise<number[][]>
+}
+
+export function createEmbedder(): Embedder
+```
+
+Uses `embedMany` from the `ai` SDK with a batch size of 96.
+
+#### Ingest Worker
+
+```typescript
+// src/modules/customs_clearance/workers/reindex-hs-codes.ts
+
+export const metadata = {
+  queue: 'customs-clearance-index',
+  id: 'reindex-hs-codes',
+  concurrency: 1,               // full-tree walk; single-runner by design
+}
+
+export default async function handler(job: {
+  data: { language?: string; date?: string; force?: boolean }
+}) {
+  // 1. Resolve em, cacheService from DI; create IsztarClient + embedder
+  // 2. Walk pages via client.iterateGoodsNomenclaturePages(language, date)
+  // 3. For each page: flattenNomenclatureTree(tree, { leavesOnly: true })
+  // 4. Deduplicate by code across pages
+  // 5. If !force, skip rows already present with matching (code, language, source_date, embedding_model)
+  // 6. Chunk into batches of 96 → embedBatch(chunk.map(toEmbedText))
+  //    where toEmbedText(entry) = `${entry.path.join(' > ')} — ${entry.description}`
+  // 7. Upsert into customs_clearance_hs_code_index
+  // 8. After success, delete snapshots older than the last 2 source_dates per language
+  // 9. Emit customs_clearance.hs_index.reindexed event
+}
+```
+
+**Idempotent** — retries or double-runs do not corrupt data. **Concurrency 1** because the worker walks the full tree; parallel runs offer no benefit.
+
+#### Trigger
+
+- **Primary**: `POST /api/customs-clearance/hs-code-index/reindex` (ACL: `customs_clearance.manage`) enqueues a job and returns `202 Accepted`.
+- **Bootstrap**: `scripts/reindex-hs-codes.ts` — a minimal script that resolves DI and calls the worker handler directly (bypasses the queue), so first-run index population works on a cold machine without a running queue consumer.
+- **Daily refresh** (future): cron-triggered, not in scope for the hackathon.
 
 ### Phase 5: Backend UI Pages
 
@@ -629,6 +730,9 @@ Save the agent's HS code selection.
 | OpenRouter API cost | Low | Operations | Use cheap model (Gemini Flash); cache repeated queries | Unexpected cost spike on high volume |
 | Document format variation | Medium | Parsing | Flexible zod schemas with optional fields; LLM handles format diversity | Unusual document layouts may parse poorly |
 | Rate limiting by ISZTAR4 | Low | HS classification | Sequential requests with small delays; cache responses | Could be throttled under heavy use |
+| Vector index stale after tariff update | Medium | HS classification | Daily cron reindex; retain last 2 snapshots per language for rollback | Index may lag tariff changes by up to 24h |
+| pgvector extension unavailable on target DB | Low | Deployment | Require Postgres 14+ with `pgvector >= 0.5`; document in README and verify in setup check | Cold deploys on bare PG fail hard — must be caught at provisioning |
+| Embedding provider outage during ingest | Low | Index bootstrap | Idempotent upsert keyed on `(code, language, source_date)` lets ingest resume from last batch | Partial index during outage — queries fall back to LLM tree-walk |
 
 ## Final Compliance Report
 
@@ -674,21 +778,29 @@ Module foundation and the core document processing pipeline.
 
 ### Konrad: ISZTAR4 & HS Classification
 
-ISZTAR4 API integration and the HS code selection flow.
+ISZTAR4 API integration, the pgvector semantic index, and the hybrid HS code selection flow.
 
 | File | Purpose |
 |------|---------|
-| `lib/isztar-client.ts` | ISZTAR4 REST API client (codes, measures, quotas) |
-| `lib/hs-code-search.ts` | LLM-assisted chapter identification + candidate ranking |
-| `api/get/clearances/[id]/isztar/[itemId].ts` | Query ISZTAR4 suggestions for a specific item |
+| `lib/isztar-client.ts` | ISZTAR4 REST API client (`IsztarClient` class with cache, timeout, `iterateGoodsNomenclaturePages`, `flattenNomenclatureTree`) |
+| `lib/hs-code-search.ts` | Hybrid search: vector index first, LLM-tree-walk fallback, LLM reranker, measures enrichment |
+| `lib/embedding-provider.ts` | Thin `ai`-SDK wrapper exposing `embedBatch` — provider chosen from host env conventions |
+| `data/entities.ts` (contribution) | `HsCodeIndexEntry` — appended to Jacek's file. Coordinate on a shared stub to avoid merge conflicts. |
+| Migration edit | Hand-edit the generated migration to add `CREATE EXTENSION IF NOT EXISTS vector` and the HNSW index |
+| `workers/reindex-hs-codes.ts` | Ingest worker: walks ISZTAR4 tree, embeds descriptions, upserts into the index (idempotent) |
+| `api/post/hs-code-index/reindex.ts` | Admin-triggered reindex (ACL `customs_clearance.manage`), enqueues the worker |
+| `scripts/reindex-hs-codes.ts` | Local-bootstrap script: resolves DI and calls the worker handler directly, bypassing the queue |
+| `api/get/clearances/[id]/isztar/[itemId].ts` | Query HS code suggestions for a specific clearance item |
 | `api/post/clearances/[id]/items/[itemId]/hs-code.ts` | Save agent's HS code selection |
 
-**Depends on**: `ClearanceItem` entity shape and extraction zod schemas from Jacek.
+**Depends on**: `ClearanceItem` entity shape from Jacek; the module scaffold (OPE-58) for `data/entities.ts`, `workers/`, `migrations/` directories.
 
 **Key decisions**:
-- Uses OpenRouter (same provider as parsing) for description translation and chapter identification
-- ISZTAR4 has no search endpoint — LLM narrows the tariff tree first, then candidates are fetched and ranked
-- Agent always makes the final selection (regulatory requirement)
+- **Hybrid HS search**: pgvector similarity first, LLM-tree-walk fallback on empty index or poor match (threshold 0.45 cosine). Degrades gracefully when the index hasn't been ingested yet.
+- ISZTAR4 has no search endpoint — the vector index is a local flattening of the full tree (~15k leaf codes per language) with embedded descriptions.
+- Agent always makes the final selection (regulatory requirement).
+- `lib/hs-code-search.ts` is DI-free — deps passed via `opts` — so it can be unit-tested and so OPE-68 is not blocked by the index ticket.
+- OpenRouter is used only for chat completions (parsing + reranker); embeddings go through a dedicated embedding-capable provider.
 
 ### Piotr: Frontend / UI
 
@@ -712,10 +824,12 @@ All backend pages and user-facing components.
 
 ### Coordination Points
 
-1. **Hour 0**: Jacek shares entity shapes + zod schemas + API contracts (request/response types)
-2. **Hour 0-1**: Konrad starts `isztar-client.ts` (no dependencies); Piotr starts page layouts with mock data
-3. **Hour 1-3**: All three work in parallel on their workstreams
-4. **Hour 3-4**: Integration — wire Konrad's libs into API routes, Piotr's pages hit real APIs, end-to-end test with sample PDFs
+1. **Hour 0**: Jacek shares entity shapes + zod schemas + API contracts (request/response types). Jacek also stubs `data/entities.ts` so Konrad can append `HsCodeIndexEntry` without a merge conflict.
+2. **Hour 0-1**: Konrad starts `isztar-client.ts` (no dependencies); Piotr starts page layouts with mock data.
+3. **Hour 1-3**: All three work in parallel on their workstreams. Konrad builds the vector index ticket (new table + ingest worker + embedder) in parallel with `hs-code-search.ts`; the search library degrades to LLM-tree-walking when the index is missing, so neither blocks the other.
+4. **Hour 3-4**: Integration — wire Konrad's libs into API routes, Piotr's pages hit real APIs, end-to-end test with sample PDFs.
+
+**Infra check**: Verify the target Postgres instance has `pgvector` available before starting the vector index work. `CREATE EXTENSION IF NOT EXISTS vector;` must succeed for the migration to apply.
 
 ## Module File Checklist
 
@@ -731,8 +845,14 @@ All backend pages and user-facing components.
 | `lib/openrouter.ts` | Jacek | Planned | OpenRouter provider via `@ai-sdk/openai` |
 | `lib/document-parser.ts` | Jacek | Planned | LLM-based structured extraction |
 | `lib/consistency-checker.ts` | Jacek | Planned | Cross-document validation |
-| `lib/isztar-client.ts` | Konrad | Planned | ISZTAR4 REST API client |
-| `lib/hs-code-search.ts` | Konrad | Planned | LLM-assisted HS code lookup |
+| `lib/isztar-client.ts` | Konrad | Planned | ISZTAR4 REST API client (class with cache, iterator, tree-flatten helpers) |
+| `lib/hs-code-search.ts` | Konrad | Planned | Hybrid vector + LLM-tree-walk fallback + reranker + measures enrichment |
+| `lib/embedding-provider.ts` | Konrad | Planned | `ai` SDK embedding wrapper with `embedBatch` |
+| `data/entities.ts` (HsCodeIndexEntry) | Konrad | Planned | Vector index entity appended to Jacek's file |
+| Migration edit (pgvector + HNSW) | Konrad | Planned | Hand-edit generated migration to install `vector` extension and HNSW index |
+| `workers/reindex-hs-codes.ts` | Konrad | Planned | Ingest worker: walk tree → embed → upsert |
+| `api/post/hs-code-index/reindex.ts` | Konrad | Planned | Admin-triggered reindex trigger |
+| `scripts/reindex-hs-codes.ts` | Konrad | Planned | Local bootstrap script (bypasses queue) |
 | `api/` (CRUD + parse) | Jacek | Planned | Create, list, get, parse clearances |
 | `api/` (ISZTAR4 + HS) | Konrad | Planned | HS code search and selection |
 | `backend/` | Piotr | Planned | List, new, detail pages |
@@ -745,3 +865,4 @@ All backend pages and user-facing components.
 |------|--------|
 | 2026-04-11 | Initial draft |
 | 2026-04-11 | Added team split: Jacek (workflow/parsing/API), Konrad (ISZTAR4/HS), Piotr (UI) |
+| 2026-04-11 | Replaced LLM-only HS code lookup with hybrid strategy: pgvector semantic index first, LLM-tree-walk fallback. Added Phase 4b (HsCodeIndexEntry + migration + embedding provider + reindex worker + admin trigger). Updated Konrad's file list, risks, and coordination points accordingly. Migrated Phase 2 parser example from removed `generateObject` to AI SDK v6 `generateText + Output.object`. |
