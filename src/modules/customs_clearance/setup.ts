@@ -1,6 +1,14 @@
+import { v5 as uuidv5 } from 'uuid'
 import type { ModuleSetupConfig } from '@open-mercato/shared/modules/setup'
 
 const WORKFLOW_ID = 'customs_clearance_processing'
+
+/**
+ * Deterministic UUID namespace for customs_clearance scheduled jobs.
+ * Generated once, never changes — ensures the same string key always
+ * maps to the same UUID across environments.
+ */
+const SCHEDULE_NS = '7a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d'
 
 /**
  * Daily ISZTAR4 reindex cron (OPE-103).
@@ -12,17 +20,18 @@ const WORKFLOW_ID = 'customs_clearance_processing'
  * and the queue handles them one at a time.
  *
  * Registration is idempotent by id — safe to re-run seedDefaults per tenant
- * (SchedulerService.register() upserts).
+ * (SchedulerService.register() upserts). IDs are deterministic UUIDs
+ * derived from human-readable keys via UUIDv5.
  */
-type HsIndexSchedule = { id: string; name: string; language: 'EN' | 'PL' }
+type HsIndexSchedule = { key: string; name: string; language: 'EN' | 'PL' }
 const HS_INDEX_SCHEDULES: HsIndexSchedule[] = [
   {
-    id: 'customs_clearance.hs_index.reindex.en',
+    key: 'customs_clearance.hs_index.reindex.en',
     name: 'Customs Clearance — HS code index daily reindex (EN)',
     language: 'EN',
   },
   {
-    id: 'customs_clearance.hs_index.reindex.pl',
+    key: 'customs_clearance.hs_index.reindex.pl',
     name: 'Customs Clearance — HS code index daily reindex (PL)',
     language: 'PL',
   },
@@ -176,7 +185,7 @@ export const setup: ModuleSetupConfig = {
     if (schedulerService) {
       for (const schedule of HS_INDEX_SCHEDULES) {
         await schedulerService.register({
-          id: schedule.id,
+          id: uuidv5(schedule.key, SCHEDULE_NS),
           name: schedule.name,
           description:
             'Rebuilds the customs_clearance_hs_code_index table from the ISZTAR4 nomenclature tree. Idempotent — the worker skips entries whose (code, language, source_date, embedding_model) already matches.',

@@ -34,6 +34,8 @@ export function getSchemaForDocumentType(documentType: DocumentType): ZodSchema 
   return schemaByType[documentType]
 }
 
+const MAX_RETRIES = 3
+
 export async function parseDocument(
   rawText: string,
   documentType: DocumentType,
@@ -41,18 +43,26 @@ export async function parseDocument(
   const schema = schemaByType[documentType]
   const label = labelByType[documentType]
 
-  try {
-    const result = await generateStructured({
-      model: getParsingModel(),
-      schema,
-      schemaName: schemaNameByType[documentType],
-      system: SYSTEM_PROMPT,
-      prompt: `Extract all fields from this ${label} document:\n\n${rawText}`,
-    })
+  const errors: string[] = []
 
-    return { data: result.object, errors: [] }
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
-    return { data: null, errors: [message] }
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const result = await generateStructured({
+        model: getParsingModel(),
+        schema,
+        schemaName: schemaNameByType[documentType],
+        system: SYSTEM_PROMPT,
+        prompt: `Extract all fields from this ${label} document:\n\n${rawText}`,
+      })
+
+      return { data: result.object, errors: [] }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      errors.push(`Attempt ${attempt}/${MAX_RETRIES}: ${message}`)
+      // eslint-disable-next-line no-console
+      console.warn(`[customs_clearance] Parse attempt ${attempt}/${MAX_RETRIES} failed for ${label}:`, message)
+    }
   }
+
+  return { data: null, errors }
 }

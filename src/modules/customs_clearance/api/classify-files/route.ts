@@ -1,6 +1,3 @@
-import { execSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
 import { z } from 'zod'
 import { getAuthFromCookies } from '@open-mercato/shared/lib/auth/server'
 import { createRequestContainer } from '@open-mercato/shared/lib/di/container'
@@ -15,26 +12,6 @@ const bodySchema = z.object({
 
 export const metadata = {
   POST: { requireAuth: true, requireFeatures: ['customs_clearance.view'] },
-}
-
-function extractTextFromFile(storagePath: string, mimeType: string | null): string | null {
-  const fullPath = join(process.cwd(), 'storage', 'attachments', 'privateAttachments', storagePath)
-  if (!existsSync(fullPath)) return null
-  if (mimeType === 'application/pdf') {
-    try {
-      return execSync(`pdftotext "${fullPath}" -`, { encoding: 'utf-8', timeout: 30000 }).trim() || null
-    } catch {
-      return null
-    }
-  }
-  if (mimeType?.startsWith('text/')) {
-    try {
-      return execSync(`cat "${fullPath}"`, { encoding: 'utf-8', timeout: 5000 }).trim() || null
-    } catch {
-      return null
-    }
-  }
-  return null
 }
 
 export async function POST(req: Request) {
@@ -58,21 +35,20 @@ export async function POST(req: Request) {
   const container = await createRequestContainer()
   const em = (container.resolve('em') as EntityManager).fork()
 
-  const rows: { id: string; storage_path: string; mime_type: string; file_name: string }[] = await em.getConnection().execute(
-    `SELECT id, storage_path, mime_type, file_name FROM attachments WHERE id = ANY(?::uuid[]) AND organization_id = ?`,
+  const rows: { id: string; content: string | null; file_name: string }[] = await em.getConnection().execute(
+    `SELECT id, content, file_name FROM attachments WHERE id = ANY(?::uuid[]) AND organization_id = ?`,
     [`{${parsed.data.attachmentIds.join(',')}}`, auth.orgId],
   )
 
   const results: { attachmentId: string; fileName: string; documentType: string; confidence: string; shipmentReference: string | null }[] = []
 
   for (const row of rows) {
-    const rawText = extractTextFromFile(row.storage_path, row.mime_type)
-    if (!rawText) {
+    if (!row.content) {
       results.push({ attachmentId: row.id, fileName: row.file_name, documentType: 'unknown', confidence: 'low', shipmentReference: null })
       continue
     }
     try {
-      const classification = await classifyDocument(rawText)
+      const classification = await classifyDocument(row.content)
       results.push({
         attachmentId: row.id,
         fileName: row.file_name,
@@ -101,7 +77,7 @@ const responseSchema = z.object({
 
 const postDoc: OpenApiMethodDoc = {
   summary: 'Classify uploaded files by content',
-  description: 'Extracts text from uploaded attachments and classifies each as bill_of_lading, commercial_invoice, packing_list, or unknown.',
+  description: 'Reads OCR text from uploaded attachments and classifies each as bill_of_lading, commercial_invoice, packing_list, or unknown.',
   tags: [customsClearanceTag],
   responses: [{ status: 200, description: 'Classification results.', schema: responseSchema }],
   errors: [
