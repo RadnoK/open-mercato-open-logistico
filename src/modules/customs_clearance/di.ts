@@ -1,5 +1,6 @@
 import type { AppContainer } from '@open-mercato/shared/lib/di/container'
 import type { EntityManager } from '@mikro-orm/postgresql'
+import { resolveAttachmentAbsolutePath } from './lib/attachment-path'
 import { OcrService } from '../../lib/ocr'
 import { getOcrModels } from '../../lib/ai-provider'
 import { ClearanceRequest, ClearanceDocument, ClearanceItem, ClearanceStatus, DocumentType } from './data/entities'
@@ -55,6 +56,53 @@ export function register(container: AppContainer) {
       const clearance = await em.findOneOrFail(ClearanceRequest, { id: args.clearanceRequestId })
       clearance.workflowInstanceId = context.workflowInstance.id
       await em.flush()
+    },
+  })
+
+  container.register('workflowFunction:customsClearance.extractText', {
+    resolve: () => async (args: { clearanceRequestId: string }) => {
+      const em = (container.resolve('em') as EntityManager).fork()
+      const ocrService = container.resolve('customsClearance.ocr') as OcrService
+      const clearance = await em.findOneOrFail(ClearanceRequest, { id: args.clearanceRequestId })
+
+      const attachmentIds = [
+        clearance.billOfLadingAttachmentId,
+        clearance.commercialInvoiceAttachmentId,
+        clearance.packingListAttachmentId,
+      ].filter((id): id is string => id != null)
+
+      if (attachmentIds.length === 0) {
+        throw new Error('No attachments on clearance request')
+      }
+
+      const rows: { id: string; partition_code: string; storage_path: string; storage_driver: string | null; mime_type: string; content: string | null }[] =
+        await em.getConnection().execute(
+          `SELECT id, partition_code, storage_path, storage_driver, mime_type, content FROM attachments WHERE id = ANY(?::uuid[])`,
+          [`{${attachmentIds.join(',')}}`],
+        )
+
+      let extractedCount = 0
+      for (const row of rows) {
+        if (row.content) {
+          extractedCount++
+          continue
+        }
+
+        const absolutePath = resolveAttachmentAbsolutePath(row.partition_code, row.storage_path, row.storage_driver)
+        const text = await ocrService.extractText(absolutePath, row.mime_type)
+
+        if (text) {
+          await em.getConnection().execute(
+            `UPDATE attachments SET content = ? WHERE id = ?`,
+            [text, row.id],
+          )
+          extractedCount++
+        }
+      }
+
+      if (extractedCount === 0) {
+        throw new Error(`Failed to extract text from any attachment for clearance ${clearance.id}`)
+      }
     },
   })
 

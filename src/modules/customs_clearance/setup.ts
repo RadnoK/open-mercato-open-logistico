@@ -52,6 +52,7 @@ type SchedulerServiceLike = {
 const workflowDefinition = {
   steps: [
     { stepId: 'start', stepName: 'Start', stepType: 'START', description: 'Clearance request created with uploaded documents' },
+    { stepId: 'extract_text', stepName: 'Extract Text', stepType: 'AUTOMATED', description: 'Extract text from uploaded document files via OCR/LLM' },
     { stepId: 'classify_documents', stepName: 'Classify Documents', stepType: 'AUTOMATED', description: 'Classify each uploaded attachment as B/L, Invoice, or Packing List and validate the set is complete' },
     { stepId: 'parse_documents', stepName: 'Parse Documents', stepType: 'AUTOMATED', description: 'Extract structured data from uploaded shipping documents via LLM' },
     { stepId: 'verify_consistency', stepName: 'Verify Consistency', stepType: 'AUTOMATED', description: 'Cross-validate extracted data across all three documents' },
@@ -72,12 +73,22 @@ const workflowDefinition = {
   ],
   transitions: [
     {
-      transitionId: 'start_to_classify', transitionName: 'Begin Document Classification', fromStepId: 'start', toStepId: 'classify_documents', trigger: 'auto', priority: 100,
+      transitionId: 'start_to_extract', transitionName: 'Begin Text Extraction', fromStepId: 'start', toStepId: 'extract_text', trigger: 'auto', priority: 100,
       activities: [
         {
           activityId: 'link_workflow', activityName: 'Link Workflow Instance', activityType: 'EXECUTE_FUNCTION',
           config: { functionName: 'customsClearance.linkWorkflowInstance', args: { clearanceRequestId: '{{context.clearanceRequestId}}' } },
         },
+        {
+          activityId: 'extract_text', activityName: 'Extract Text from Documents', activityType: 'EXECUTE_FUNCTION', async: true,
+          config: { functionName: 'customsClearance.extractText', args: { clearanceRequestId: '{{context.clearanceRequestId}}' } },
+          retryPolicy: { maxAttempts: 2, initialIntervalMs: 5000, backoffCoefficient: 2, maxIntervalMs: 30000 },
+        },
+      ],
+    },
+    {
+      transitionId: 'extract_to_classify', transitionName: 'Text Extraction Complete', fromStepId: 'extract_text', toStepId: 'classify_documents', trigger: 'auto', priority: 100,
+      activities: [
         {
           activityId: 'classify_docs', activityName: 'Classify Shipping Documents', activityType: 'EXECUTE_FUNCTION', async: true,
           config: { functionName: 'customsClearance.classifyDocuments', args: { clearanceRequestId: '{{context.clearanceRequestId}}' } },
