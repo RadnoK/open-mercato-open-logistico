@@ -4,6 +4,7 @@ const events = [
   { id: 'customs_clearance.clearance.created', label: 'Clearance Created', entity: 'clearance', category: 'crud', clientBroadcast: true },
   { id: 'customs_clearance.clearance.updated', label: 'Clearance Updated', entity: 'clearance', category: 'crud', clientBroadcast: true },
   { id: 'customs_clearance.clearance.deleted', label: 'Clearance Deleted', entity: 'clearance', category: 'crud', clientBroadcast: true },
+  { id: 'customs_clearance.clearance.parse_triggered', label: 'Clearance Parse Triggered', entity: 'clearance', category: 'lifecycle', clientBroadcast: true },
 ] as const
 
 export const eventsConfig = createModuleEvents({
