@@ -65,3 +65,11 @@ next-env.d.ts
 # Misc
 *.tgz
 .cache/
+
+# Terraform / OpenTofu
+**/.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl

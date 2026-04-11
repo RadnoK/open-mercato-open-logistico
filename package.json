@@ -19,11 +19,15 @@
     "db:generate": "mercato db generate",
     "db:migrate": "mercato db migrate",
     "db:greenfield": "mercato db greenfield",
+    "db:clone": "tsx src/database/clone-database.ts",
+    "db:migrate:preview": "yarn db:clone && yarn db:migrate",
+    "db:cleanup-orphaned": "tsx src/database/cleanup-orphaned-databases.ts",
     "initialize": "mercato init",
     "reinstall": "mercato init --reinstall",
     "preinstall": "node -e \"const v = process.versions.node.split('.').map(Number); if (v[0] < 24) { console.error('Node >= 24 required'); process.exit(1); }\""
   },
   "dependencies": {
+    "@ai-sdk/google": "^2.0.0",
     "@ai-sdk/openai": "^2.0.80",
     "@mikro-orm/core": "^6.6.2",
     "@mikro-orm/migrations": "^6.6.2",
@@ -64,6 +68,7 @@
     "lucide-react": "^0.556.0",
     "newrelic": "^13.7.0",
     "next": "16.1.7",
+    "pdf-parse": "^1.1.1",
     "pdf2pic": "^3.2.0",
     "pg": "8.20.0",
     "react": "19.2.1",
@@ -74,6 +79,7 @@
     "resend": "^6.5.2",
     "semver": "^7.7.3",
     "tailwind-merge": "^3.4.0",
+    "tsx": "^4.21.0",
     "zod": "^4.1.13"
   },
   "devDependencies": {
@@ -84,6 +90,7 @@
     "@testing-library/react": "^16.2.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.10.1",
+    "@types/pdf-parse": "^1.1.4",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "eslint": "^9.0.0",
