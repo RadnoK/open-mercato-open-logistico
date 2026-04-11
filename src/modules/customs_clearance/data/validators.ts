@@ -69,14 +69,14 @@ export const commercialInvoiceSchema = z.object({
     quantity: z.number(),
     unitPrice: z.number(),
     totalAmount: z.number(),
-    grossWeightKg: z.number().optional(),
-    netWeightKg: z.number().optional(),
+    grossWeightKg: z.number().nullable().optional(),
+    netWeightKg: z.number().nullable().optional(),
     hsCode: z.string().optional(),
   })),
   totalQuantity: z.number(),
   totalAmount: z.number(),
-  totalGrossWeightKg: z.number().optional(),
-  totalNetWeightKg: z.number().optional(),
+  totalGrossWeightKg: z.number().nullable().optional(),
+  totalNetWeightKg: z.number().nullable().optional(),
 })
 
 export type CommercialInvoiceData = z.infer<typeof commercialInvoiceSchema>
@@ -84,7 +84,7 @@ export type CommercialInvoiceData = z.infer<typeof commercialInvoiceSchema>
 export const packingListSchema = z.object({
   packingListNumber: z.string().optional(),
   seller: z.object({ name: z.string(), address: z.string().optional() }),
-  buyer: z.object({ name: z.string(), address: z.string().optional() }),
+  buyer: z.object({ name: z.string().optional(), address: z.string().optional() }).optional(),
   items: z.array(z.object({
     description: z.string(),
     containerNumber: z.string().optional(),
