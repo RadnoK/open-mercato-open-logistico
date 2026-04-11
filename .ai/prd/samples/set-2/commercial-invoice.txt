@@ -1,0 +1,24 @@
+COMMERCIAL INVOICE  
+SET 2
+
+**Seller (Set 2):** Seller Set 2 [Jinan, Shandong, China]  
+**INVOICE NO.:** YE253201XS-6  
+**DATE:** January 21, 2026  
+**Country of Origin:** China  
+**Terms of Delivery:** FOB QINGDAO  
+
+**Buyer:** Buyer Set 2 [Warsaw, Poland]  
+**Port of Loading:** Qingdao, China  
+**Contract No.:** YE253201XS dated March 19, 2025  
+**Specification No. 4 of the Contract signed on March 19, 2025**  
+
+| Item Description and Specification | Qty | Unit Price (USD) FOB Qingdao | Total FOB Amount (USD) |
+|------------------------------------|-----|------------------------------|------------------------|
+| SITRAK C7H 4x2 TRACTOR Model: ZZ4186V391HE1B Engine Volume: 12419 ccm \| Power: 353 kW Emission: EURO-5 \| Trademark: SINOTRUK Year of Manufacture: 2026 Wheelbase: 3900mm \| Color: WHITE VIN NO / ENGINE NO: LZZ7CCWD8SC746117 / 251217006587 | 1 UNIT | 46,900.00 | 46,900.00 |
+| SITRAK C7H 6x4 GRAIN CHASSIS Model: ZZ3256V464ME Engine Volume: 10518 ccm \| Power: 324 kW Emission: EURO-5 \| Trademark: SINOTRUK Year of Manufacture: 2026 Load Capacity: 24700 kg \| GVW: 35000 kg Wheelbase: 4625mm \| Color: GREEN VIN NO / ENGINE NO: LZZ8DMVF5SC740964 / 251217210357 | 1 UNIT | 48,700.00 | 48,700.00 |
+
+**TOTAL**  
+2 UNITS USD 95,600.00
+
+**SELLER:** Seller Set 2  
+**BUYER:** Buyer Set 2

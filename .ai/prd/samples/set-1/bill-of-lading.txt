@@ -1,0 +1,46 @@
+BILL OF LADING  
+SET 1
+
+**B/L No.:** SZSY26010596
+
+**Shipper:** Seller Set 1 [Changchun, China]  
+**Carrier:** Shenzhen Shengyang Int'l Freight Forwarding Co., Ltd.  
+**Type:** Combined Transport / Port to Port ORIGINAL
+
+**Consignee:** Buyer Set 1 46, Vintera Street, Office 2.24 69015, Zaporizhzhya, Ukraine
+
+**For delivery of goods apply to:** Freight Agent Set 1 Copenhagen, Denmark
+
+**Notify Party:** Same as Consignee
+
+| Place of Receipt | Port of Loading | Vessel / Voyage | Port of Discharge | Place of Delivery |
+|------------------|-----------------|-----------------|-------------------|------------------|
+| Qingdao, China   | Qingdao, China  | OOCL FINLAND / 007W | Gdansk           | Gdansk           |
+
+| Container No. / Seal No.       | No. of Containers       | Description of Goods        | Gross Weight (KGS) | Measurement (CBM) |
+|--------------------------------|-------------------------|-----------------------------|--------------------|-------------------|
+| SEGU7614252 / OOLKWV7666       |                         | 3 x 40'FR SHIPPER'S LOAD & COUNT & SEAL |                    |                   |
+| SEGU7675155 / OOLKWP2181       |                         | 3x40'FR (FCL) S.T.C. CY-CY  |                    |                   |
+| TEXU8950713 / OOLKWN8847       |                         | 6 UNITS FAW 4x2 CHASSIS     |                    |                   |
+|                                |                         | Model: CA5181P28K2L4E5A80   | 33,600.000         | 367.860           |
+|                                |                         | **VIN/ENGINE:**             |                    |                   |
+|                                |                         | LFNAHUMG6TAB98329 / 54244730|                    |                   |
+|                                |                         | LFNAHUMG2TAB98330 / 54244721|                    |                   |
+|                                |                         | LFNAHUMG4TAB98331 / 54244728|                    |                   |
+|                                |                         | LFNAHUMG6TAB98332 / 54244726|                    |                   |
+|                                |                         | LFNAHUMG8TAB98333 / 54244733|                    |                   |
+|                                |                         | LFNAHUMGXTAB98334 / 54244727|                    |                   |
+
+**Marks & Nos:** N/M  
+
+Total No. of Containers (in words): TOTAL: SAY THREE (3) CONTAINERS / SIX (6) UNITS ONLY
+
+**Freight and Charges:** FREIGHT COLLECT
+
+**Place and Date of Issue:** SHENZHEN, FEB. 06, 2026
+
+**No. of Original B/L:** THREE (3)  
+
+**Shipped on Board Date:** Feb. 06, 2026
+
+Signed for Carrier as Agent

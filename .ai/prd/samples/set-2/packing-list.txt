@@ -1,0 +1,21 @@
+DETAILED PACKING LIST  
+SET 2
+
+Seller (Set 2): Seller Set 2 [Jinan, Shandong, China]  
+DATE: January 21, 2026  
+INVOICE NO.: YE253201XS-6  
+NO. OF PACKAGES: 2  
+SHIPPING MARKS: N/M
+
+| Item No. | Description                   | Quantity | Net Weight (KG) | Gross Weight (KG) |
+|----------|-------------------------------|----------|-----------------|-------------------|
+| 1        | SITRAK C7H 4x2 TRACTOR        | 1 UNIT   | 7,500.00        | 7,500.00          |
+|          | Model: ZZ4186V391HE1B         |          |                 |                   |
+|          | VIN NO.: LZZ7CCWD8SC746117    |          |                 |                   |
+| 2        | SITRAK C7H 6x4 GRAIN CHASSIS  | 1 UNIT   | 10,300.00       | 10,300.00         |
+|          | Model: ZZ3256V464ME           |          |                 |                   |
+|          | VIN NO.: LZZ8DMVF5SC740964    |          |                 |                   |
+
+TOTAL: 2 UNITS 17,800.00 17,800.00  
+
+Authorized Signature: Seller Set 2

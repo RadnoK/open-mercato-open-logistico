@@ -1,0 +1,40 @@
+BILL OF LADING FOR OCEAN TRANSPORT OR MULTIMODAL  
+TRANSPORT  
+SET 5  
+
+B/L No.: 265168912 | SCAC: MAEU | Booking No.: 265168912  
+Shipper: Seller Set 5 [Tokyo, Japan] Carrier: Maersk A/S Svc Contract: 294961532  
+Consignee: Buyer Set 5 Ukraine 50095, Dnepropetrovsk Region  
+Kryvyi Rih, 1 Ordzhonikidze Street  
+Notify Party: Buyer Set 5 (Same as consignee)  
+
+| Vessel / Voyage No. | Port of Loading | Port of Discharge | Place of Issue |
+|---------------------|-----------------|-------------------|----------------|
+| MAERSK NESNA / 606S | MOJI PORT, JAPAN| GDANSK, POLAND    | Tokyo          |
+
+| Container No. / Seal No.      | Qty        | Description of Goods | Weight (KGS) | Measurement (CBM) |
+|-------------------------------|------------|----------------------|--------------|-------------------|
+| MAEU4134448 / ML-JP0367223    |            |                      |              |                   |
+| MAEU4106507 / ML-JP0367204    | 24 SETS    | 3 containers said to | 56,167.000   | 191.160           |
+| MAEU4049979 / ML-JP0371580    | (3 x 40    | contain 24 SETS     |              |                   |
+|                               | OPEN 9'6") | TYRES               |              |                   |
+
+- SHIPPED ON BOARD MAERSK NESNA 606S  
+  ON 2026-02-10 AT MOJI PORT, JAPAN  
+- INVOICE NO. 5GA00164  
+- HS CODE: 4011.80  
+- THE CONTRACT NO. 2123 DATED 06.12.2024  
+- SPECIFICATION NO. 4 DATED 26.12.2025  
+- THE CARGO IS IN TRANSIT TO  
+  KRYVYI RIH, UKRAINE  
+
+Marks & Nos: N/M  
+
+Carrier's Receipt (Total containers): 3 CONTAINERS  
+Freight: FREIGHT PREPAID (SHIPPER'S LOAD, STOW, WEIGHT AND COUNT)  
+Place and Date of Issue: Tokyo, 2026-02-10  
+Shipped on Board Date (Local Time): 2026-02-10  
+No. of Original B/L: 1/THREE  
+Agent at Destination: Maersk Polska Sp. z o.o., ul. Postepu 18B, 02-676 Warsaw, Poland  
+
+Signed for the Carrier Maersk A/S as Agent

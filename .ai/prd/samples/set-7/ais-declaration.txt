@@ -1,0 +1,97 @@
+Nagłówek  
+DEKLARACJA SKRÓCONA AIS PLUS  
+LRN: MRN:  
+Kod oddziału:  
+Data MRN: 2026-03-24 19:59  
+Masa całkowita brutto: 1791  
+Przewidywana data i godzina przybycia: 2026-03-24 00:00  
+Opis DS: Numer sprostowania:  
+Dodatkowy opis dok. źrodł:  
+Kod szczególnych okoliczności: F50  
+UC Zgłoszenia: PL322010 UC Kontrolny: PL322010  
+Agencja:  
+Numer UCR: Masa brutto: 1791  
+
+## 1. Przesyłka  
+Numer dodatkowy przesyłki:  
+Numer referencyjny / UCR: Masa brutto: 1791  
+
+### 1.1. Towar 1  
+N337 na SAD: nr przes. spedytorskiej: brak pozycja: 1  
+Opis towaru: kubki termiczne  
+Termin czasowego składowania: 2026-06-22  
+Numer dodatkowy przesyłki: Agencja:  
+Kod CUS: Kod CN: 96170000  
+
+#### 1.1.1. Opakowania  
+Rodzaj opakowań: PA Ilość opakowań: 123  
+Oznaczenia przesyłek:  
+
+### 1.3. Odbiorca  
+Nazwa:  
+Ulica i nr domu:  
+EORI:  
+E-mail:  
+Kod pocztowy: Miejscowość: Kraj: UA  
+Telefon:  
+Rodzaj: C  
+Numer kontenera: Status wypełnienia kontenera: B  
+
+### 1.5. Szczegóły transportu  
+
+### 1.10. Dokumenty poprzednie  
+Numer referencyjny: Rodzaj: N821  
+Id pozycji towarowej: 1 Numer przesyłki spedytorskiej: 0  
+
+## 2. Zgłaszający  
+Nazwa:  
+Ulica i nr domu:  
+EORI:  
+E-mail:  
+Kod pocztowy: Miejscowość: Gdańsk Kraj: PL  
+Telefon:  
+
+## 5. Miejsce wyładunku  
+Lokalizacja: Gdańsk UNLOCODE: PLGDN Kraj: PL  
+
+## 6. Lokalizacja towarów  
+Rodzaj identyfikacji: Y Typ lokalizacji: B Dodatkowy identyfikator:  
+
+## 6. Lokalizacja towarów - Pozwolenie  
+Numer pozwolenia:  
+
+## 7. Środek transportu przy przybyciu  
+Numer identyfikacyjny: Rodzaj identyfikacji: 30  
+
+DEKLARACJA SKRÓCONA AIS PLUS Strona: 1 z 2  
+Data wydruku: 2026-03-25 06:19:12  
+Strona: 1 z 2  
+VESTA TRADING LTD  
+Vesta Trading Ltd  
+42/7, SAKSAHANSKOHO STREET  
+01033 KYIV, UKRAINE  
+NORDIC FREIGHT SERVICES POLAND SP. Z O.O.  
+Morska 45  
+80-557  
+jan.kowalski@nfs-logistics.com  
+NFRT AC  
+26NG20033441  
+26NG20033441  
+26NG20033441  
+1/26NG20033441  
+26LRNX8AB002199KT  
+26PL32201D0022X1R7  
+26PL322080NSA1GHK8  
+PLTST322000270041  
+PL539000812300000  
+MSKU7234567  
+MSKU7234567  
+MSKU7234567  
+
+## 9. Magazyn  
+Identyfikator: Typ: V  
+
+DEKLARACJA SKRÓCONA AIS PLUS Strona: 2 z 2  
+Data wydruku: 2026-03-25 06:19:12  
+Strona: 2 z 2  
+PLTST322000270041

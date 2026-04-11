@@ -1,0 +1,25 @@
+PACKING LIST  
+SET 4  
+
+Seller (Set 4): Seller Set 4 [Staffordshire, United Kingdom]  
+Invoice No. and Date: 139446 / 29.01.2026  
+Sales Order No.: 40104042  
+Account No.: 5002632  
+
+To (Buyer Set 4): Buyer Set 4 04086 Kiev, Ukraine  
+Sailing Date: 06/02/2026  
+Vessel: CONTAINERSHIPS VIII  
+Port of Loading: NHAVA SHEVA  
+Port of Discharge: GDYNIA  
+Final Destination: UKRAINE  
+
+| Description            | VIN                    | Engine No.    | Container No. | Packages  | Total Weight (KGS) | Price (GBP) |
+|------------------------|------------------------|---------------|---------------|-----------|--------------------|-------------|
+| JCB 455 I WHEELED LOADER AS PER SALES CONTRACT NO.1 DD 29.03.2019 Country of Origin: INDIA | PUN455ZXKT3597405U3273924 | SEGU7625046   | ONE PIECE    | 17,900.00  | 91,511.00  |
+| JCB 455 I WHEELED LOADER AS PER SALES CONTRACT NO.1 DD 29.03.2019 Country of Origin: INDIA | PUN455ZXJT3597406U2713825 | CRXU7686375   | ONE PIECE    | 17,900.00  | 91,511.00  |
+
+TOTAL 2 PIECES  
+35,800.00 GBP  
+183,022.00  
+
+Seller Set 4

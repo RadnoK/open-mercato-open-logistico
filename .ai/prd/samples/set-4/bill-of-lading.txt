@@ -1,0 +1,48 @@
+WAYBILL - NON NEGOTIABLE  
+SET 4
+
+**Waybill No.:** AMC2491222 | **Voyage:** 0PEETW1MA  
+
+**Shipper:** Seller Set 4 [Pune, India]  
+**Carrier:** CMA CGM S.A. Heavyline India Business Unit - II  
+
+**Consignee:** Buyer Set 4 04086 Kyiv, Ukraine  
+**Notify Party:** Buyer Set 4 04086 Kyiv, Ukraine  
+
+| **Vessel**            | **Port of Loading** | **Port of Discharge** | **Freight to be Paid At** |
+|-----------------------|---------------------|-----------------------|---------------------------|
+| APL BARCELONA         | NHAVA SHEVA         | GDANSK                | MUMBAI - FREIGHT PREPAID  |
+| (Voyage: 0PEETW1MA)   | (Mumbai)            |                       |                           |
+
+| **Container No. / Seal No.** | **No. of Packages** | **Description of Goods**                           | **Gross Weight (KGS)** | **Measurement (CBM)** |
+|------------------------------|---------------------|----------------------------------------------------|------------------------|-----------------------|
+| SEGU7625046 SEAL: NA         | 1 x 40FF            | NEW JCB 455ZX WHEEL LOADER SHOVEL                  | 17,900.000             | 50.000                |
+|                              |                     | ACCESSORIES: (GREASE GUN)                          |                        |                       |
+|                              |                     | CHASSIS NO: PUN455ZXKT3597405                      |                        |                       |
+|                              |                     | ENGINE NO: U3273924                                |                        |                       |
+|                              |                     | HS CODE: 8429 51 00                                |                        |                       |
+|                              |                     | NET WEIGHT: 17,900.000 KGS                         |                        |                       |
+|                              |                     | FREIGHT PREPAID                                    |                        |                       |
+|                              |                     | Oversize: Height 143cm, Left 22cm, Right 22cm     |                        |                       |
+| CRXU7686375 SEAL: NA         | 1 x 40FF            | NEW JCB 455ZX WHEEL LOADER SHOVEL                  | 17,900.000             | 50.000                |
+|                              |                     | ACCESSORIES: (GREASE GUN)                          |                        |                       |
+|                              |                     | CHASSIS NO: PUN455ZXJT3597406                      |                        |                       |
+|                              |                     | ENGINE NO: U2713825                                |                        |                       |
+|                              |                     | HS CODE: 8429 51 00                                |                        |                       |
+|                              |                     | NET WEIGHT: 17,900.000 KGS                         |                        |                       |
+|                              |                     | FREIGHT PREPAID                                    |                        |                       |
+|                              |                     | Oversize: Height 143cm, Left 22cm, Right 22cm     |                        |                       |
+
+**TOTAL:**
+2 CONTAINERS  
+2 PACKAGES 35,800.000  
+(Cargo) + 10,200  
+(Tare)  
+100.000  
+
+**Place and Date of Issue:** MUMBAI, 06 FEB 2026  
+**Shipped on Board:** APL BARCELONA - 06-FEB-2026  
+**No. of Original Waybills:** ZERO (0) - Non Negotiable  
+**Discharge Port Agent:** CMA CGM POLSKA SP Z OO, ul. Polska 13A, Gdynia, Poland  
+
+SIGNED FOR THE CARRIER CMA CGM S.A. BY CMA CGM Agencies (India) Pvt Ltd as agents for the carrier

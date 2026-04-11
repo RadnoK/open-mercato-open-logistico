@@ -1,0 +1,117 @@
+CUSTOMS INVOICE
+
+CIE AUTOMOTIVE INDIA LIMITED  
+CIE FORGE DIVISION: Plant - 2  
+KIADB, II Phase, Road No. 3,  
+Jigani, Karnataka 562106 India  
+GST - Number: 29AABCC0508D1ZA  
+Tel: +91-80-28095000; FAX: +91-80-28095001  
+
+EIN: 7446005415
+
+INVOICE NUMBER: KXX0840-0335  
+DATE: 31-10-2025  
+PACK: 6 KN+4 KXN
+
+022931704544 DTD: 11.09.2010
+
+BILL TO:  
+ZF CV Systems Polska Sp. o.o.  
+LEPAR 3  
+EXT WAREHOUSE W PARCU P., Kwialskowiège 5  
+83-323 Brolo Kaszubski, Poland
+
+GST Number: ieeUE500650700
+
+CONSIGNEE Buyer (if not pre-carrier loaded = free on Board):  
+LEPAR 3  
+EXT WAREHOUSE W PARCU P.,  
+Kwialskowiège5  
+83-323 Brolo Kaczubski, POLAND
+
+Country 44  
+ISO number Party ZZ
+
+Page 1 of 1
+
+BY AIR  
+FREIGHT TO BE PAID BY THE IMPORTER (FCA Bangalore)
+
+Delivery term -  
+Inco terms 2020 detailed: FCA Carrier Place Bangalore: India  
+Final destination - POLAND
+
+CARRIER: ZPL
+
+REX #: INREX0399060278EC001
+
+| Item | Part-I.D. no. | Description of Goods                 | HS No | Unit | Pcs  | Weight in K.G. | Amount/Unit in EURO | Amount in EURO |
+|------|--------------|--------------------------------------|-------|------|------|----------------|---------------------|----------------|
+| 1 to 07 |            |                                      |       |      | 8132 |                |                     |                |
+|        | 1162       | Parts & Accessories of the Motor Vehicles | 87083090 | PCS  | 2872 | 8319           | .31                | 13,167.00      |
+|        | 2147       | Parts & Accessories of the Motor Vehicles | 87083090 | PCS  | 1576 | 3175           | .40                | 6,304.00       |
+|        | 1152       | Parts & Accessories of the Motor Vehicles | 87083090 | PCS  | 3684 | 8658           | .17                | 1,019.28       |
+|        | 2171       | Parts & Accessories of the Motor Vehicles | 87083090 | PCS  |     |                |                     |                |
+|        |            | TOTAL AMOUNT OF INVOICE               |       |      |      |                |                     | 36,178.33      |
+
+BANK NAME: CIE Automotive India Limited BBK AN Branch Bangalore  
+Swift: HSBKNWXXXX a/c no: 06033888987  
+HSBC Bank India J.M.Road Branch Bangalore.
+
+We hereby certify that this invoice is correct and that the listed items, quantity, price, and value match with the a/m proforma invoice and all particulars form an integral part of the credit terms & conditions overleaf.
+
+For CIE AUTOMOTIVE INDIA LIMITED
+
+NAGEPETH MURTHY C. N.  
+Manager-Production Controls & Logistics
+
+BANGALORE / 31.10.2025
+
+---
+
+NOTICE OF EXPORT
+PACKING LIST
+CIE AUTOMOTIVE INDIA LIMITED
+CIE FORGE DIVISION: Plant - 2
+KIADB, II Phase, IDA Village
+Road No. 3, Jigani, Karnataka 562106 India
+GST Number: 29AABCC0508D1ZA
+Tel: +91-80-28095000; Fax: +91-80-28095001
+
+BANK NAME: CIE Automotive India Limited BBK AN Branch Bangalore
+Swift: HSBKXxxx a/c no: 06033888987
+HSBC Bank India J.M.Road Branch Bangalore.
+
+Page 2 of 2
+
+NOTE:  
+CARRIED AMOUNT FCA BANGALORE
+
+INVOICE NUMBER: KXX0840-0335  
+DATE: 31-10-2025  
+PACK: 6 KN+4 KXN
+
+BILL TO:
+ZF CV Systems Polska Sp. o.o.
+LEPAR 3 
+EXT WAREHOUSE W PARCU P.,
+Kwialskowiège 5
+83-323 Brolo Kaszubski, Poland
+
+CONSIGNEE:  
+ZF CV Systems Polska sp.zo.o.  
+LEPAR 3  
+EXT. WAREHOUSE W PARCU P.  
+Kwialskowiège 5  
+83-323 Brolo Kaczubski, POLAND
+
+REMARKS
+
+The undersigned declares that the content of this export document is in accordance with our authorized export shipments.
+
+For CIE AUTOMOTIVE INDIA LIMITED
+
+NAGEPETH MURTHY C. N.  
+Manager- Production Controls & Logistics
+
+BANGALORE / 31.10.2025
