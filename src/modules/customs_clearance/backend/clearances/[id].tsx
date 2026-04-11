@@ -10,7 +10,8 @@ import { apiCall } from '@open-mercato/ui/backend/utils/apiCall'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
 import { useRouter } from 'next/navigation'
 import { cn } from '@open-mercato/shared/lib/utils'
-import { FileText, CheckCircle, XCircle, AlertTriangle, Search, ChevronDown, Trash2, RefreshCw } from 'lucide-react'
+import { FileText, CheckCircle, XCircle, AlertTriangle, ChevronDown, Trash2, RefreshCw, AlertCircle, Circle } from 'lucide-react'
+import { useAppEvent } from '@open-mercato/ui/backend/injection/useAppEvent'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -44,6 +45,8 @@ type HsCodeSuggestion = {
   dutyRate?: string
 }
 
+type HsSearchStatus = 'pending' | 'running' | 'done' | 'failed'
+
 type ClearanceItem = {
   id: string
   description: string
@@ -57,6 +60,8 @@ type ClearanceItem = {
   hsCodeSuggestions: HsCodeSuggestion[] | null
   selectedHsCode: string | null
   selectedHsDescription: string | null
+  hsSearchStatus: HsSearchStatus
+  hsSearchError: string | null
 }
 
 type ClearanceRequest = {
@@ -349,30 +354,78 @@ function ConsistencyTab({ report }: { report: ConsistencyCheckResult[] | null })
 
 function HsClassificationTab({ items, clearanceId, onComplete }: { items: ClearanceItem[]; clearanceId: string; onComplete: () => void }) {
   const t = useT()
-  const [loadingItem, setLoadingItem] = React.useState<string | null>(null)
   const [expandedItem, setExpandedItem] = React.useState<string | null>(null)
   const [localItems, setLocalItems] = React.useState(items)
+  const [retrying, setRetrying] = React.useState(false)
 
-  const handleSearch = async (itemId: string) => {
-    setLoadingItem(itemId)
-    // TODO: Replace with real API call
-    // const result = await apiCall(`/api/customs-clearance/clearances/${clearanceId}/isztar/${itemId}`)
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+  React.useEffect(() => {
+    setLocalItems(items)
+  }, [items])
+
+  useAppEvent(
+    'customs_clearance.clearance.hs_suggest_*',
+    (event) => {
+      const payload = event.payload as Record<string, unknown> | null
+      if (!payload || payload.clearanceId !== clearanceId) return
+
+      if (event.id === 'customs_clearance.clearance.hs_suggest_started') {
+        setLocalItems((prev) =>
+          prev.map((item) =>
+            item.hsSearchStatus === 'failed' || item.hsSearchStatus === 'pending'
+              ? { ...item, hsSearchStatus: 'running', hsSearchError: null }
+              : item,
+          ),
+        )
+        return
+      }
+
+      if (event.id === 'customs_clearance.clearance.hs_suggest_item_done') {
+        const itemId = payload.itemId as string
+        const status = payload.status as 'done' | 'failed'
+        const suggestions = payload.hsCodeSuggestions as HsCodeSuggestion[] | undefined
+        const error = payload.error as string | undefined
+        setLocalItems((prev) =>
+          prev.map((item) =>
+            item.id === itemId
+              ? {
+                  ...item,
+                  hsSearchStatus: status,
+                  hsCodeSuggestions:
+                    status === 'done' && suggestions ? suggestions : item.hsCodeSuggestions,
+                  hsSearchError: status === 'failed' ? error ?? null : null,
+                }
+              : item,
+          ),
+        )
+      }
+    },
+    [clearanceId],
+  )
+
+  const handleRetryFailed = async () => {
+    setRetrying(true)
+    const res = await apiCall<{ error?: string; queued?: boolean }>(
+      `/api/customs_clearance/clearances/${clearanceId}/suggest-hs-codes`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ onlyFailed: true }),
+      },
+      { fallback: null },
+    )
+    setRetrying(false)
+    if (!res.ok) {
+      flash(res.result?.error || t('customs_clearance.hs.retry_error', 'Failed to queue retry'), 'error')
+      return
+    }
+    flash(t('customs_clearance.hs.retry_queued', 'Retry queued'), 'success')
     setLocalItems((prev) =>
       prev.map((item) =>
-        item.id === itemId
-          ? {
-              ...item,
-              hsCodeSuggestions: [
-                { code: '8703230090', description: 'Motor cars - cylinder capacity > 1500 cm3 but <= 3000 cm3', confidence: 'high' as const, reasoning: 'Based on engine displacement', dutyRate: '10%' },
-                { code: '8703240090', description: 'Motor cars - cylinder capacity > 3000 cm3', confidence: 'low' as const, reasoning: 'Alternative if engine exceeds 3.0L', dutyRate: '10%' },
-              ],
-            }
+        item.hsSearchStatus === 'failed'
+          ? { ...item, hsSearchStatus: 'running', hsSearchError: null }
           : item,
       ),
     )
-    setLoadingItem(null)
-    setExpandedItem(itemId)
   }
 
   const handleSelect = async (itemId: string, suggestion: HsCodeSuggestion) => {
@@ -399,7 +452,14 @@ function HsClassificationTab({ items, clearanceId, onComplete }: { items: Cleara
     flash(t('customs_clearance.hs.selected', 'HS code selected'), 'success')
   }
 
-  const allClassified = localItems.every((item) => item.selectedHsCode)
+  const doneCount = localItems.filter((item) => item.hsSearchStatus === 'done').length
+  const failedCount = localItems.filter((item) => item.hsSearchStatus === 'failed').length
+  const runningCount = localItems.filter((item) => item.hsSearchStatus === 'running').length
+  const total = localItems.length
+  const progressPct = total === 0 ? 0 : Math.round((doneCount / total) * 100)
+  const allClassified =
+    total > 0 &&
+    localItems.every((item) => item.hsSearchStatus === 'done' && item.selectedHsCode)
   const [completing, setCompleting] = React.useState(false)
 
   const handleComplete = async () => {
@@ -424,19 +484,72 @@ function HsClassificationTab({ items, clearanceId, onComplete }: { items: Cleara
     return <Badge variant={variant}>{confidence}</Badge>
   }
 
+  const renderStatusIcon = (item: ClearanceItem) => {
+    if (item.selectedHsCode) {
+      return <CheckCircle className="size-5 shrink-0 text-green-600" />
+    }
+    if (item.hsSearchStatus === 'running') {
+      return <Spinner className="size-5 shrink-0 text-blue-600" />
+    }
+    if (item.hsSearchStatus === 'failed') {
+      return <AlertCircle className="size-5 shrink-0 text-red-600" />
+    }
+    if (item.hsSearchStatus === 'done') {
+      return <CheckCircle className="size-5 shrink-0 text-muted-foreground" />
+    }
+    return <Circle className="size-5 shrink-0 text-muted-foreground/30" />
+  }
+
   return (
     <div className="space-y-4">
+      <div className="rounded-lg border bg-muted/20 px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex-1">
+            <p className="text-sm font-medium">
+              {t('customs_clearance.hs.progress', 'HS classification progress')}:{' '}
+              <span className="font-mono">
+                {doneCount}/{total}
+              </span>
+              {runningCount > 0 && (
+                <span className="ml-2 text-xs text-muted-foreground">
+                  · {runningCount} {t('customs_clearance.hs.running', 'running')}
+                </span>
+              )}
+              {failedCount > 0 && (
+                <span className="ml-2 text-xs text-red-600">
+                  · {failedCount} {t('customs_clearance.hs.failed', 'failed')}
+                </span>
+              )}
+            </p>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full bg-primary transition-all"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
+          {failedCount > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleRetryFailed}
+              disabled={retrying}
+            >
+              {retrying ? <Spinner className="size-4" /> : <RefreshCw className="size-4" />}
+              {t('customs_clearance.hs.retry_failed', 'Retry failed')}
+            </Button>
+          )}
+        </div>
+      </div>
+
       {localItems.map((item) => (
         <div key={item.id} className="rounded-lg border">
           <div
             className="flex cursor-pointer items-center gap-3 px-4 py-3"
             onClick={() => setExpandedItem(expandedItem === item.id ? null : item.id)}
           >
-            {item.selectedHsCode ? (
-              <CheckCircle className="size-5 shrink-0 text-green-600" />
-            ) : (
-              <div className="size-5 shrink-0 rounded-full border-2 border-muted-foreground/30" />
-            )}
+            {renderStatusIcon(item)}
             <div className="flex-1">
               <p className="font-medium">{item.description}</p>
               {item.descriptionPl && (
@@ -454,21 +567,36 @@ function HsClassificationTab({ items, clearanceId, onComplete }: { items: Cleara
 
           {expandedItem === item.id && (
             <div className="border-t px-4 py-3">
-              {!item.hsCodeSuggestions && loadingItem !== item.id && (
-                <Button type="button" variant="outline" size="sm" onClick={() => handleSearch(item.id)}>
-                  <Search className="size-4" />
-                  {t('customs_clearance.hs.search', 'Search ISZTAR4')}
-                </Button>
+              {item.hsSearchStatus === 'pending' && (
+                <p className="py-2 text-sm text-muted-foreground">
+                  {t('customs_clearance.hs.pending', 'Waiting to analyze...')}
+                </p>
               )}
 
-              {loadingItem === item.id && (
+              {item.hsSearchStatus === 'running' && (
                 <div className="flex items-center gap-2 py-4">
                   <Spinner />
-                  <span className="text-sm text-muted-foreground">{t('customs_clearance.hs.searching', 'Searching ISZTAR4...')}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {t('customs_clearance.hs.searching', 'Searching ISZTAR4...')}
+                  </span>
                 </div>
               )}
 
-              {item.hsCodeSuggestions && (
+              {item.hsSearchStatus === 'failed' && (
+                <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                  <p className="font-medium">
+                    {t('customs_clearance.hs.failed_label', 'Classification failed')}
+                  </p>
+                  {item.hsSearchError && (
+                    <p className="mt-1 text-xs text-red-700">{item.hsSearchError}</p>
+                  )}
+                  <p className="mt-2 text-xs text-red-700">
+                    {t('customs_clearance.hs.retry_hint', 'Use "Retry failed" above to try again.')}
+                  </p>
+                </div>
+              )}
+
+              {item.hsSearchStatus === 'done' && item.hsCodeSuggestions && (
                 <div className="space-y-2">
                   <p className="text-xs font-medium text-muted-foreground">
                     {t('customs_clearance.hs.suggestions', 'Suggested HS Codes')}
@@ -582,6 +710,8 @@ function mapApiResponse(raw: Record<string, unknown>): ClearanceRequest {
       hsCodeSuggestions: (i.hs_code_suggestions as HsCodeSuggestion[]) ?? null,
       selectedHsCode: (i.selected_hs_code as string) ?? null,
       selectedHsDescription: (i.selected_hs_description as string) ?? null,
+      hsSearchStatus: ((i.hs_search_status as HsSearchStatus) ?? 'pending'),
+      hsSearchError: (i.hs_search_error as string) ?? null,
     })),
   }
 }

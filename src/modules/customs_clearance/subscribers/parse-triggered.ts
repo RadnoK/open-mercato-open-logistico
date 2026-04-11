@@ -71,6 +71,7 @@ export default async function handler(
               netWeight: item.netWeightKg != null ? String(item.netWeightKg) : null,
               containerNumber: item.containerNumber ?? null,
               identifiers: item.identifiers ?? null,
+              hsSearchStatus: 'pending',
               organizationId: clearance.organizationId,
               tenantId: clearance.tenantId,
               createdAt: now,

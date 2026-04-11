@@ -5,6 +5,8 @@ import type { BillOfLadingData, CommercialInvoiceData, PackingListData } from '.
 import { classifyAndValidateSet, ClassificationError } from './lib/document-classifier'
 import { checkConsistency } from './lib/consistency-checker'
 import { emitCustomsClearanceEvent } from './events'
+import { IsztarClient, type IsztarCache } from './lib/isztar-client'
+import { embedBatch } from './lib/embedding-provider'
 
 interface AttachmentRow {
   id: string
@@ -18,6 +20,27 @@ interface AttachmentRow {
  * - customsClearance.checkConsistency → runs cross-document consistency check
  */
 export function register(container: AppContainer) {
+  container.register('isztarClient', {
+    resolve: () => {
+      let cache: IsztarCache | undefined
+      try {
+        cache = container.resolve('cacheService') as IsztarCache
+      } catch {
+        cache = undefined
+      }
+      return new IsztarClient({ cache })
+    },
+  })
+
+  container.register('hsCodeEmbedder', {
+    resolve: () => ({
+      embedBatch: async (texts: string[]) => {
+        const result = await embedBatch(texts)
+        return result.embeddings
+      },
+    }),
+  })
+
   container.register('customsClearance.classifyDocuments', {
     resolve: () => async (args: { clearanceRequestId: string }) => {
       const em = (container.resolve('em') as EntityManager).fork()

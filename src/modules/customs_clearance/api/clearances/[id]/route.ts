@@ -85,6 +85,8 @@ export async function GET(_req: Request, ctx: { params: { id: string } }) {
         selected_hs_code: i.selectedHsCode ?? null,
         selected_hs_description: i.selectedHsDescription ?? null,
         selected_hs_measures: i.selectedHsMeasures ?? null,
+        hs_search_status: i.hsSearchStatus ?? 'pending',
+        hs_search_error: i.hsSearchError ?? null,
         consistency_errors: i.consistencyErrors ?? null,
       })),
     }),
