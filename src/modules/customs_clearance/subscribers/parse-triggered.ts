@@ -1,8 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql'
 import { ClearanceRequest, ClearanceDocument, ClearanceItem, ClearanceStatus, DocumentType } from '../data/entities'
-import type { BillOfLadingData, CommercialInvoiceData, PackingListData } from '../data/validators'
+import type { CommercialInvoiceData } from '../data/validators'
 import { parseDocument } from '../lib/document-parser'
-import { checkConsistency } from '../lib/consistency-checker'
 import { emitCustomsClearanceEvent } from '../events'
 
 export const metadata = {
@@ -32,7 +31,7 @@ export default async function handler(
       deletedAt: null,
     })
 
-    const extractedByType = new Map<DocumentType, unknown>()
+    let successCount = 0
 
     // Parse each classified document using its classified type
     for (const doc of docs) {
@@ -57,7 +56,7 @@ export default async function handler(
         doc.extractionErrors = errors.length > 0 ? errors : null
         doc.updatedAt = new Date()
 
-        if (data) extractedByType.set(docType, data)
+        if (data) successCount++
 
         // Create ClearanceItem records from commercial invoice line items
         if (docType === DocumentType.COMMERCIAL_INVOICE && data) {
@@ -94,7 +93,7 @@ export default async function handler(
     }
 
     // If no documents were parsed successfully, mark as FAILED
-    if (extractedByType.size === 0) {
+    if (successCount === 0) {
       clearance.status = ClearanceStatus.FAILED
       await em.flush()
       // eslint-disable-next-line no-console
@@ -102,22 +101,7 @@ export default async function handler(
       return
     }
 
-    // Run consistency check if all 3 documents were parsed successfully
-    const blData = extractedByType.get(DocumentType.BILL_OF_LADING) as BillOfLadingData | undefined
-    const invData = extractedByType.get(DocumentType.COMMERCIAL_INVOICE) as CommercialInvoiceData | undefined
-    const plData = extractedByType.get(DocumentType.PACKING_LIST) as PackingListData | undefined
-
-    if (blData && invData && plData) {
-      try {
-        const report = checkConsistency(blData, invData, plData)
-        clearance.consistencyReport = report
-        clearance.status = ClearanceStatus.VERIFIED
-      } catch {
-        clearance.status = ClearanceStatus.PARSED
-      }
-    } else {
-      clearance.status = ClearanceStatus.PARSED
-    }
+    clearance.status = ClearanceStatus.PARSED
 
     await em.flush()
 
