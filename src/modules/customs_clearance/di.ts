@@ -37,8 +37,8 @@ export function register(container: AppContainer) {
       }
 
       const attachmentRows: AttachmentRow[] = await em.getConnection().execute(
-        `SELECT id, content FROM attachments WHERE id = ANY(?)`,
-        [attachmentIds],
+        `SELECT id, content FROM attachments WHERE id = ANY(?::uuid[])`,
+        [`{${attachmentIds.join(',')}}`],
       )
 
       const attachments = attachmentRows

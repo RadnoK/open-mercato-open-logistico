@@ -10,7 +10,7 @@ import { apiCall } from '@open-mercato/ui/backend/utils/apiCall'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
 import { useRouter } from 'next/navigation'
 import { cn } from '@open-mercato/shared/lib/utils'
-import { FileText, CheckCircle, XCircle, AlertTriangle, Search, ChevronDown, Trash2 } from 'lucide-react'
+import { FileText, CheckCircle, XCircle, AlertTriangle, Search, ChevronDown, Trash2, RefreshCw } from 'lucide-react'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -177,6 +177,16 @@ function ParsedDataTab({ documents }: { documents: ClearanceDocument[] }) {
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">{t('customs_clearance.detail.no_data', 'No parsed data available')}</p>
+            )}
+            {doc.extractionErrors && doc.extractionErrors.length > 0 && (
+              <div className="mt-3 space-y-1 rounded border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30">
+                <p className="text-xs font-semibold text-red-700 dark:text-red-400">
+                  {t('customs_clearance.detail.extraction_errors', 'Extraction errors')}:
+                </p>
+                {doc.extractionErrors.map((err, i) => (
+                  <p key={i} className="text-xs text-red-600 dark:text-red-400">{err}</p>
+                ))}
+              </div>
             )}
           </div>
         </div>
@@ -674,6 +684,12 @@ export default function ClearanceDetailPage({ params }: { params: { id: string }
               <Button type="button" disabled={parsing} onClick={handleParse}>
                 {parsing && <Spinner />}
                 {t('customs_clearance.actions.parse', 'Parse Documents')}
+              </Button>
+            )}
+            {(data.status === 'failed' || data.status === 'parsed') && (
+              <Button type="button" variant="outline" disabled={parsing} onClick={handleParse}>
+                {parsing ? <Spinner /> : <RefreshCw className="size-4" />}
+                {t('customs_clearance.actions.retry_parse', 'Retry Parsing')}
               </Button>
             )}
             <Button type="button" variant="destructive" size="sm" onClick={handleDelete}>
