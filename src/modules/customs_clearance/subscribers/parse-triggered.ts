@@ -1,7 +1,8 @@
 import type { EntityManager } from '@mikro-orm/postgresql'
 import { ClearanceRequest, ClearanceDocument, ClearanceItem, ClearanceStatus, DocumentType } from '../data/entities'
-import type { CommercialInvoiceData } from '../data/validators'
+import type { BillOfLadingData, CommercialInvoiceData, PackingListData } from '../data/validators'
 import { parseDocument } from '../lib/document-parser'
+import { checkConsistency } from '../lib/consistency-checker'
 import { emitCustomsClearanceEvent } from '../events'
 
 export const metadata = {
@@ -50,7 +51,9 @@ export default async function handler(
 
     const attachmentById = new Map(attachmentRows.map((r) => [r.id, r]))
 
-    // Parse each document
+    // Parse each document and collect extracted data by type
+    const extractedByType = new Map<DocumentType, unknown>()
+
     for (const mapping of DOC_TYPE_MAP) {
       const attachmentId = clearance[mapping.field]
       if (!attachmentId) continue
@@ -93,6 +96,8 @@ export default async function handler(
       })
       em.persist(doc)
 
+      if (data) extractedByType.set(mapping.type, data)
+
       // Create ClearanceItem records from commercial invoice line items
       if (mapping.type === DocumentType.COMMERCIAL_INVOICE && data) {
         const invoiceData = data as CommercialInvoiceData
@@ -119,7 +124,24 @@ export default async function handler(
       }
     }
 
-    clearance.status = ClearanceStatus.PARSED
+    // Run consistency check if all 3 documents were parsed successfully
+    const blData = extractedByType.get(DocumentType.BILL_OF_LADING) as BillOfLadingData | undefined
+    const invData = extractedByType.get(DocumentType.COMMERCIAL_INVOICE) as CommercialInvoiceData | undefined
+    const plData = extractedByType.get(DocumentType.PACKING_LIST) as PackingListData | undefined
+
+    if (blData && invData && plData) {
+      try {
+        const report = checkConsistency(blData, invData, plData)
+        clearance.consistencyReport = report
+        clearance.status = ClearanceStatus.VERIFIED
+      } catch {
+        // Consistency check failed — still mark as parsed (partial success)
+        clearance.status = ClearanceStatus.PARSED
+      }
+    } else {
+      clearance.status = ClearanceStatus.PARSED
+    }
+
     await em.flush()
 
     await emitCustomsClearanceEvent('customs_clearance.clearance.parsed', {
