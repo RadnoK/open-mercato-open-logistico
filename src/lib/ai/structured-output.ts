@@ -70,10 +70,13 @@ function closeObjects(node: unknown): void {
   }
   const obj = node as Record<string, unknown>
   if (obj.type === 'object') {
-    if (!('additionalProperties' in obj)) obj.additionalProperties = false
+    obj.additionalProperties = false
     if (obj.properties && typeof obj.properties === 'object') {
-      for (const key of Object.keys(obj.properties as Record<string, unknown>)) {
-        closeObjects((obj.properties as Record<string, unknown>)[key])
+      const props = obj.properties as Record<string, unknown>
+      // OpenAI strict mode requires ALL properties in `required`
+      obj.required = Object.keys(props)
+      for (const key of Object.keys(props)) {
+        closeObjects(props[key])
       }
     }
   }
@@ -97,23 +100,32 @@ export async function generateStructured<T>(
     z.toJSONSchema(opts.schema, { unrepresentable: 'any' }),
   )
 
-  const response = await opts.model.client.chat.completions.create({
-    model: opts.model.model,
-    temperature: opts.temperature ?? 0,
-    max_tokens: opts.maxOutputTokens ?? 4096,
-    messages: [
-      { role: 'system', content: opts.system },
-      { role: 'user', content: opts.prompt },
-    ],
-    response_format: {
-      type: 'json_schema',
-      json_schema: {
-        name,
-        strict: true,
-        schema: jsonSchema,
+  let response
+  try {
+    response = await opts.model.client.chat.completions.create({
+      model: opts.model.model,
+      temperature: opts.temperature ?? 0,
+      max_tokens: opts.maxOutputTokens ?? 4096,
+      messages: [
+        { role: 'system', content: opts.system },
+        { role: 'user', content: opts.prompt },
+      ],
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          name,
+          strict: true,
+          schema: jsonSchema,
+        },
       },
-    },
-  })
+    })
+  } catch (err: unknown) {
+    const errObj = err as { error?: unknown; message?: string }
+    const details = errObj.error ?? errObj.message ?? String(err)
+    // eslint-disable-next-line no-console
+    console.error('[generateStructured] Provider error:', JSON.stringify(details, null, 2))
+    throw err
+  }
 
   const raw = response.choices[0]?.message?.content
   if (!raw) {

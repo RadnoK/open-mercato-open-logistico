@@ -113,7 +113,6 @@ export default function ClearanceListPage() {
           columns={columns}
           data={rows}
           onRowClick={(row) => router.push(`/backend/customs_clearance/clearances/${row.id}`)}
-          perspective={{ tableId: 'customs_clearance.clearances.list' }}
           pagination={{
             page,
             pageSize,
