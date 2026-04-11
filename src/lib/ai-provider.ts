@@ -117,6 +117,13 @@ export function getRerankingModelId(): string {
   return process.env.AI_GATEWAY_RERANKING_MODEL || getChatModelId()
 }
 
+/**
+ * Alias for cross-document item matching (OPE-98).
+ */
+export function getMatchingModelId(): string {
+  return process.env.AI_GATEWAY_MATCHING_MODEL || getChatModelId()
+}
+
 // ---------------------------------------------------------------------------
 // Embedding layer — OpenAI-compatible endpoint
 // ---------------------------------------------------------------------------
