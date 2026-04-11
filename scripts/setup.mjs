@@ -3,13 +3,13 @@ import { spawnSync } from 'node:child_process'
 
 const reinstall = process.argv.includes('--reinstall')
 
-function run(command, args) {
+function run(command, args, { optional = false } = {}) {
   const result = spawnSync(command, args, {
     stdio: 'inherit',
     shell: process.platform === 'win32',
   })
 
-  if (result.status !== 0) {
+  if (result.status !== 0 && !optional) {
     process.exit(result.status ?? 1)
   }
 }
@@ -24,5 +24,4 @@ if (!fs.existsSync('.env') && fs.existsSync('.env.example')) {
 run('yarn', ['install'])
 run('yarn', ['generate'])
 run('yarn', ['db:migrate'])
-run('yarn', reinstall ? ['initialize', '--reinstall'] : ['initialize'])
-run('yarn', ['dev'])
+run('yarn', reinstall ? ['initialize', '--reinstall'] : ['initialize'], { optional: !reinstall })
