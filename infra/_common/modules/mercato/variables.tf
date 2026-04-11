@@ -67,13 +67,13 @@ variable "max_instances" {
 
 variable "memory" {
   type        = string
-  default     = "2Gi"
+  default     = "4Gi"
   description = "Memory allocation for Cloud Run instances"
 }
 
 variable "cpu" {
   type        = string
-  default     = "1"
+  default     = "2"
   description = "CPU allocation for Cloud Run instances"
 }
 
