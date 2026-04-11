@@ -313,9 +313,21 @@ describe.concurrent('parseDocument — Packing List', () => {
     expect(pl.items).toHaveLength(3)
   })
 
-  it('parses Set 6 — Pumps & sprayers (845 cartons, 5 items)', async () => {
+  it('parses Set 6 — Mold spare part (1 set)', async () => {
     const { data, errors } = await parseDocument(
       PACKING_LIST_SAMPLES[4].text,
+      DocumentType.PACKING_LIST,
+    )
+    expect(errors).toEqual([])
+    const pl = packingListSchema.parse(data) as PackingListData
+
+    expect(pl.totalGrossWeightKg).toBeCloseTo(13.8, 0)
+    expect(pl.totalMeasurementCbm).toBeCloseTo(0.021, 2)
+  })
+
+  it('parses Set 6 — Pumps & sprayers (845 cartons, 5 items)', async () => {
+    const { data, errors } = await parseDocument(
+      PACKING_LIST_SAMPLES[5].text,
       DocumentType.PACKING_LIST,
     )
     expect(errors).toEqual([])
@@ -327,7 +339,7 @@ describe.concurrent('parseDocument — Packing List', () => {
 
   it('parses Set 7 — Thermal mugs & thermos (123 cartons, 2 items)', async () => {
     const { data, errors } = await parseDocument(
-      PACKING_LIST_SAMPLES[5].text,
+      PACKING_LIST_SAMPLES[6].text,
       DocumentType.PACKING_LIST,
     )
     expect(errors).toEqual([])
@@ -340,7 +352,7 @@ describe.concurrent('parseDocument — Packing List', () => {
 
   it('parses Set 8 — Auto brake parts (7 pallets)', async () => {
     const { data, errors } = await parseDocument(
-      PACKING_LIST_SAMPLES[6].text,
+      PACKING_LIST_SAMPLES[7].text,
       DocumentType.PACKING_LIST,
     )
     expect(errors).toEqual([])
@@ -351,7 +363,7 @@ describe.concurrent('parseDocument — Packing List', () => {
 
   it('parses Set 9 — Rubber parts (1 pallet, 24 boxes)', async () => {
     const { data, errors } = await parseDocument(
-      PACKING_LIST_SAMPLES[7].text,
+      PACKING_LIST_SAMPLES[8].text,
       DocumentType.PACKING_LIST,
     )
     expect(errors).toEqual([])

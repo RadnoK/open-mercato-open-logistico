@@ -825,6 +825,30 @@ TOTAL: NO. OF PACKAGES: 24 SETS | NET WEIGHT: 56,167 KGS | GROSS WEIGHT: 56,167 
 Seller Set 5 - Assistant General Manager, Compliance Control Dept.`,
   },
   {
+    label: 'Set 6 — Mold spare part (1 set)',
+    text: `PACKING LIST
+SET 6
+
+Seller: Dongfang Precision Mould Co., Ltd.
+15 Changjiang Road, Jiaojiang, Taizhou, Zhejiang, China
+
+INVOICE NO: DF260201A DATE: 05 JAN, 2026
+
+To: Limited Liability Company «Greenpack» (Greenpack)
+45 Shevchenko Str., Bldg 3, Irpin, Kyiv Region, Ukraine
+
+DESCRIPTION OF GOODS | QUANTITY | Packaging(CASE) | G.W.(KGS) | N.W.(KGS) | MEAS(CBM)
+MOLD SPARE PART | 1 SET | 1 CASE | 13.8KGS | 13.8KGS | 0.021CBM
+HS CODE: 8480719090 |
+
+TOTAL | 1 SET | 1 CASE | 13.8KGS | 13.8KGS | 0.021CBM
+
+MARKS: YC
+THE COUNTRY OF ORIGIN IS CHINA
+
+Taizhou City Yichuan Mould Co., Ltd.`,
+  },
+  {
     label: 'Set 6 — Pumps & sprayers (845 cartons)',
     text: `PACKING LIST
 SET 6
