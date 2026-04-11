@@ -291,12 +291,19 @@ function HsClassificationTab({ items, clearanceId, onComplete }: { items: Cleara
   }
 
   const handleSelect = async (itemId: string, suggestion: HsCodeSuggestion) => {
-    // TODO: Replace with real API call
-    // await apiCall(`/api/customs-clearance/clearances/${clearanceId}/items/${itemId}/hs-code`, {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify({ hsCode: suggestion.code, hsDescription: suggestion.description }),
-    // })
+    const res = await apiCall<{ error?: string }>(
+      `/api/customs_clearance/clearances/${clearanceId}/items/${itemId}/hs-code`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hsCode: suggestion.code, hsDescription: suggestion.description }),
+      },
+      { fallback: null },
+    )
+    if (!res.ok) {
+      flash(res.result?.error || t('customs_clearance.hs.select_error', 'Failed to save HS code'), 'error')
+      return
+    }
     setLocalItems((prev) =>
       prev.map((item) =>
         item.id === itemId

@@ -62,7 +62,7 @@ export default async function handler(
         if (docType === DocumentType.COMMERCIAL_INVOICE && data) {
           const invoiceData = data as CommercialInvoiceData
           const now = new Date()
-          for (const item of invoiceData.items) {
+          for (const item of invoiceData.items ?? []) {
             const clearanceItem = em.create(ClearanceItem, {
               clearanceRequestId: clearance.id,
               description: item.description,
