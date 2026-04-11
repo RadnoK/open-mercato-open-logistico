@@ -1,12 +1,9 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { expect, type APIRequestContext } from '@playwright/test'
 import { getAuthToken, apiRequest } from '@open-mercato/core/helpers/integration/api'
 import { readJsonSafe } from '@open-mercato/core/helpers/integration/generalFixtures'
 import { uploadAttachmentFixture, deleteAttachmentIfExists } from '@open-mercato/core/helpers/integration/attachmentsFixtures'
-import {
-  BILL_OF_LADING_SAMPLES,
-  COMMERCIAL_INVOICE_SAMPLES,
-  PACKING_LIST_SAMPLES,
-} from '../../lib/__tests__/fixtures/sample-documents'
 
 // ── Types ────────────────────────────────────────────────────────────────
 
@@ -43,6 +40,17 @@ interface ClearanceDetail {
 
 const ENTITY_ID = 'customs_clearance:clearance_request'
 
+/** Resolve the samples directory relative to project root. */
+const SAMPLES_DIR = path.resolve(__dirname, '../../../../.ai/prd/samples/set-1')
+
+function readSamplePdf(fileName: string): Buffer {
+  const filePath = path.join(SAMPLES_DIR, fileName)
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Sample PDF not found: ${filePath}`)
+  }
+  return fs.readFileSync(filePath)
+}
+
 export async function uploadSampleDocuments(
   request: APIRequestContext,
   token: string,
@@ -51,28 +59,55 @@ export async function uploadSampleDocuments(
   const bl = await uploadAttachmentFixture(request, token, {
     entityId: ENTITY_ID,
     recordId: clearanceId,
-    fileName: 'bill-of-lading.txt',
-    mimeType: 'text/plain',
-    buffer: Buffer.from(BILL_OF_LADING_SAMPLES[0].text, 'utf-8'),
+    fileName: 'bill-of-lading.pdf',
+    mimeType: 'application/pdf',
+    buffer: readSamplePdf('bill-of-lading.pdf'),
   })
 
   const inv = await uploadAttachmentFixture(request, token, {
     entityId: ENTITY_ID,
     recordId: clearanceId,
-    fileName: 'commercial-invoice.txt',
-    mimeType: 'text/plain',
-    buffer: Buffer.from(COMMERCIAL_INVOICE_SAMPLES[0].text, 'utf-8'),
+    fileName: 'commercial-invoice.pdf',
+    mimeType: 'application/pdf',
+    buffer: readSamplePdf('commercial-invoice.pdf'),
   })
 
   const pl = await uploadAttachmentFixture(request, token, {
     entityId: ENTITY_ID,
     recordId: clearanceId,
-    fileName: 'packing-list.txt',
-    mimeType: 'text/plain',
-    buffer: Buffer.from(PACKING_LIST_SAMPLES[0].text, 'utf-8'),
+    fileName: 'packing-list.pdf',
+    mimeType: 'application/pdf',
+    buffer: readSamplePdf('packing-list.pdf'),
   })
 
   return { blId: bl.id, invId: inv.id, plId: pl.id }
+}
+
+/**
+ * Poll until all 3 attachments have their `content` column populated by OCR.
+ * PDFs are processed asynchronously via LLM OCR after upload.
+ */
+export async function pollAttachmentOcrComplete(
+  request: APIRequestContext,
+  token: string,
+  attachmentIds: string[],
+  timeoutMs = 90_000,
+): Promise<void> {
+  const start = Date.now()
+  while (Date.now() - start < timeoutMs) {
+    let allReady = true
+    for (const id of attachmentIds) {
+      const resp = await apiRequest(request, 'GET', `/api/attachments/library/${id}`, { token })
+      if (!resp.ok()) { allReady = false; break }
+      const body = await readJsonSafe<{ content?: string | null }>(resp)
+      if (!body?.content) { allReady = false; break }
+    }
+    if (allReady) return
+    await new Promise((r) => setTimeout(r, 3000))
+  }
+  throw new Error(
+    `Timed out waiting for OCR to complete on attachments [${attachmentIds.join(',')}]`,
+  )
 }
 
 // ── Clearance CRUD ───────────────────────────────────────────────────────
@@ -107,6 +142,9 @@ export async function createClearanceWithDocs(
   })
 
   const { blId, invId, plId } = await uploadSampleDocuments(request, token, clearanceId)
+
+  // Wait for OCR to extract text content from the uploaded PDFs
+  await pollAttachmentOcrComplete(request, token, [blId, invId, plId])
 
   // Update the clearance with attachment IDs
   const updateResponse = await apiRequest(request, 'PUT', `/api/clearances?id=${clearanceId}`, {
