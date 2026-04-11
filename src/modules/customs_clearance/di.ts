@@ -1,7 +1,9 @@
 import type { AppContainer } from '@open-mercato/shared/lib/di/container'
 import type { EntityManager } from '@mikro-orm/postgresql'
-import { ClearanceRequest, ClearanceDocument, ClearanceStatus } from './data/entities'
+import { ClearanceRequest, ClearanceDocument, ClearanceStatus, DocumentType } from './data/entities'
+import type { BillOfLadingData, CommercialInvoiceData, PackingListData } from './data/validators'
 import { classifyAndValidateSet, ClassificationError } from './lib/document-classifier'
+import { checkConsistency } from './lib/consistency-checker'
 import { emitCustomsClearanceEvent } from './events'
 
 interface AttachmentRow {
@@ -13,7 +15,7 @@ interface AttachmentRow {
  * Workflow activity functions referenced in setup.ts:
  * - customsClearance.classifyDocuments → classifies documents before parsing
  * - customsClearance.parseDocuments → triggers parsing via event
- * - customsClearance.checkConsistency → status transition (actual check runs in parse subscriber)
+ * - customsClearance.checkConsistency → runs cross-document consistency check
  */
 export function register(container: AppContainer) {
   container.register('customsClearance.classifyDocuments', {
@@ -104,13 +106,31 @@ export function register(container: AppContainer) {
       const em = (container.resolve('em') as EntityManager).fork()
       const clearance = await em.findOneOrFail(ClearanceRequest, { id: args.clearanceRequestId })
 
-      // The consistency check is already run inside the parse subscriber.
-      // If the status is VERIFIED, the check already passed. If PARSED, it was skipped or failed.
-      // This activity just confirms the transition for the workflow engine.
-      if (clearance.status === ClearanceStatus.PARSED) {
-        clearance.status = ClearanceStatus.VERIFIED
-        await em.flush()
+      if (clearance.status !== ClearanceStatus.PARSED) return
+
+      const docs = await em.find(ClearanceDocument, {
+        clearanceRequestId: clearance.id,
+        deletedAt: null,
+      })
+
+      const dataByType = new Map<string, unknown>()
+      for (const doc of docs) {
+        const docType = doc.classifiedType ?? doc.document_type
+        if (doc.extractedData) dataByType.set(docType, doc.extractedData)
       }
+
+      const blData = dataByType.get(DocumentType.BILL_OF_LADING) as BillOfLadingData | undefined
+      const invData = dataByType.get(DocumentType.COMMERCIAL_INVOICE) as CommercialInvoiceData | undefined
+      const plData = dataByType.get(DocumentType.PACKING_LIST) as PackingListData | undefined
+
+      if (!blData || !invData || !plData) {
+        throw new Error('Cannot run consistency check: not all documents have been parsed')
+      }
+
+      const report = checkConsistency(blData, invData, plData)
+      clearance.consistencyReport = report
+      clearance.status = ClearanceStatus.VERIFIED
+      await em.flush()
     },
   })
 }
