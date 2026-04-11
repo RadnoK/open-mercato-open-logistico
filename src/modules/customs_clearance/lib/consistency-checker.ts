@@ -20,7 +20,19 @@ function compareNumeric(
   value2: number | undefined | null,
   tolerance = 0,
 ): ConsistencyCheckResult | null {
-  if (value1 == null || value2 == null) return null
+  if (value1 == null && value2 == null) return null
+
+  if (value1 == null || value2 == null) {
+    return {
+      field,
+      source1,
+      source2,
+      value1: value1 ?? '(missing)',
+      value2: value2 ?? '(missing)',
+      status: 'warning',
+      message: `Value missing from ${value1 == null ? source1 : source2}`,
+    }
+  }
 
   const diff = Math.abs(value1 - value2)
   const status = diff <= tolerance ? 'match' : 'mismatch'
@@ -351,6 +363,11 @@ function generateItemResults(
 
     // Invoice ↔ Packing List comparisons
     if (invIndices.length > 0 && plIndices.length > 0) {
+      // Description comparison
+      const invDesc = invIndices.map((i) => invoiceItems[i].description).join('; ')
+      const plDesc = plIndices.map((i) => packingItems[i].description).join('; ')
+      push(compareFuzzyString(`${label} — Description`, 'Commercial Invoice', invDesc, 'Packing List', plDesc, 0.5))
+
       const invQty = sumField(invoiceItems, invIndices, (it) => it.quantity)
       const plQty = sumField(packingItems, plIndices, (it) => it.quantity)
       push(compareNumeric(`${label} — Quantity`, 'Commercial Invoice', invQty, 'Packing List', plQty, 0))
@@ -466,18 +483,30 @@ export async function checkConsistency(
     0,
   ))
 
-  // Sender/shipper name: B/L vs Invoice (fuzzy)
+  // Sender/shipper: B/L vs Invoice (fuzzy name + address)
   push(compareFuzzyString(
     'Shipper / Seller Name',
     'Bill of Lading', billOfLading.shipper.name,
     'Commercial Invoice', commercialInvoice.seller.name,
   ))
+  push(compareFuzzyString(
+    'Shipper / Seller Address',
+    'Bill of Lading', billOfLading.shipper.address,
+    'Commercial Invoice', commercialInvoice.seller.address,
+    0.6,
+  ))
 
-  // Receiver/consignee name: B/L vs Invoice (fuzzy)
+  // Receiver/consignee: B/L vs Invoice (fuzzy name + address)
   push(compareFuzzyString(
     'Consignee / Buyer Name',
     'Bill of Lading', billOfLading.consignee.name,
     'Commercial Invoice', commercialInvoice.buyer.name,
+  ))
+  push(compareFuzzyString(
+    'Consignee / Buyer Address',
+    'Bill of Lading', billOfLading.consignee.address,
+    'Commercial Invoice', commercialInvoice.buyer.address,
+    0.6,
   ))
 
   // ── Per-item comparison via LLM matching ──
