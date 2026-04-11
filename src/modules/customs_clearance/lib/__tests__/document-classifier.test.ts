@@ -5,7 +5,7 @@ import { ClassificationError } from '../document-classifier'
 // Mock ai-provider to avoid env var checks
 vi.mock('../../../../lib/ai-provider', () => ({
   assertChatConfigured: vi.fn(),
-  getClassificationModelId: vi.fn(() => 'test/model'),
+  getClassificationModel: vi.fn(() => 'test/model'),
 }))
 
 // Mock the `ai` SDK's generateObject

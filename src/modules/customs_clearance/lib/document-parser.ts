@@ -1,6 +1,6 @@
 import { generateObject } from 'ai'
 import type { ZodSchema } from 'zod'
-import { getParsingModelId } from '../../../lib/ai-provider'
+import { getParsingModel } from '../../../lib/ai-provider'
 import { DocumentType } from '../data/entities'
 import {
   billOfLadingSchema,
@@ -35,7 +35,7 @@ export async function parseDocument(
 
   try {
     const result = await generateObject({
-      model: getParsingModelId(),
+      model: getParsingModel(),
       schema,
       system: SYSTEM_PROMPT,
       prompt: `Extract all fields from this ${label} document:\n\n${rawText}`,

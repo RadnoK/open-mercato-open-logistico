@@ -8,28 +8,23 @@
  * ┌────────────────┬─────────────────────────────────────────────────────────┐
  * │ Layer          │ Mechanism                                                │
  * ├────────────────┼─────────────────────────────────────────────────────────┤
- * │ Chat           │ Vercel AI Gateway (plain 'provider/model' strings)       │
+ * │ Chat           │ @ai-sdk/openai via OpenRouter (OpenAI-compatible)        │
  * │ Embeddings     │ @ai-sdk/openai with a custom baseURL (OpenAI-compatible) │
  * └────────────────┴─────────────────────────────────────────────────────────┘
  *
- * AI Gateway routes chat requests across providers with failover, cost
- * tracking, and audit logging. AI Gateway does NOT support embeddings at the
- * time of writing (see Vercel docs: "For embeddings, use a direct provider
- * SDK"), so the embedding layer is wired separately through an
- * OpenAI-compatible endpoint — any provider exposing that surface works
- * (OpenAI, Google `v1beta/openai`, Voyage, Mistral, a local embedder, ...).
+ * OpenRouter provides a single API key to access models from multiple
+ * providers (OpenAI, Anthropic, Google, etc.) via an OpenAI-compatible
+ * endpoint. Model IDs use the `provider/model` format.
  *
  * Environment variables
  * ---------------------
- * Chat (AI Gateway):
- *   AI_GATEWAY_API_KEY   Static gateway key. Used for local dev and CI where
- *                        there is no Vercel OIDC token. Preferred for prod
- *                        is `VERCEL_OIDC_TOKEN` provisioned by `vercel env
- *                        pull` — auto-refreshed, no manual rotation. The AI
- *                        SDK resolves `AI_GATEWAY_API_KEY` first, then falls
- *                        back to `VERCEL_OIDC_TOKEN`, so setting both works.
- *   AI_GATEWAY_MODEL     Optional override, e.g. 'anthropic/claude-sonnet-4.6'.
- *                        Default: 'openai/gpt-5.4'.
+ * Chat (OpenRouter):
+ *   OPENROUTER_API_KEY             Required. Your OpenRouter API key.
+ *   OPENROUTER_MODEL               Optional override, e.g. 'anthropic/claude-sonnet-4.6'.
+ *                                   Default: 'openai/gpt-4.1'.
+ *   OPENROUTER_CLASSIFICATION_MODEL  Optional. Separate model for document classification.
+ *   OPENROUTER_PARSING_MODEL         Optional. Separate model for document parsing.
+ *   OPENROUTER_RERANKING_MODEL       Optional. Separate model for HS code re-ranking.
  *
  * Embeddings (OpenAI-compatible endpoint):
  *   EMBEDDING_BASE_URL   Required. E.g.
@@ -39,82 +34,99 @@
  *                          - 'https://api.mistral.ai/v1' (Mistral)
  *   EMBEDDING_API_KEY    Required. Provider-specific API key.
  *   EMBEDDING_MODEL      Optional override. Default: 'text-embedding-3-small'.
- *
- * The codebase never imports `@ai-sdk/google`, `@ai-sdk/anthropic`, or any
- * other provider-specific package. All provider choices live in env vars.
  */
 
 import { createOpenAI } from '@ai-sdk/openai'
+import type { LanguageModel } from 'ai'
 
 type EmbeddingModel = ReturnType<ReturnType<typeof createOpenAI>['textEmbeddingModel']>
 
 // ---------------------------------------------------------------------------
-// Chat layer — Vercel AI Gateway
+// Chat layer — OpenRouter
 // ---------------------------------------------------------------------------
 
-const DEFAULT_CHAT_MODEL = 'openai/gpt-5.4'
+const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
+const DEFAULT_CHAT_MODEL = 'openai/gpt-4.1'
 
 /**
- * Fails early when the gateway is not configured. Call at boundary code
+ * Lazily creates the OpenRouter provider. Not cached at module level so
+ * tests can mutate `process.env` between calls via `jest.resetModules()`.
+ */
+function getOpenRouterProvider() {
+  const apiKey = process.env.OPENROUTER_API_KEY
+  if (!apiKey) {
+    throw new Error(
+      'OPENROUTER_API_KEY is not set. Required for chat/structured-output calls. ' +
+        'Get a key at https://openrouter.ai/keys',
+    )
+  }
+  return createOpenAI({ baseURL: OPENROUTER_BASE_URL, apiKey })
+}
+
+/**
+ * Fails early when the chat provider is not configured. Call at boundary code
  * (API routes, workers) to get a readable error instead of an obscure
  * auth failure from the AI SDK.
- *
- * Deployments on Vercel where `VERCEL_OIDC_TOKEN` is provisioned do NOT need
- * `AI_GATEWAY_API_KEY` — the AI SDK picks up the OIDC token automatically.
- * We only guard the static-key path here.
  */
 export function assertChatConfigured(): void {
-  if (!process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN) {
+  if (!process.env.OPENROUTER_API_KEY) {
     throw new Error(
-      'AI Gateway is not configured. Set AI_GATEWAY_API_KEY in the environment, ' +
-        'or run this on Vercel where VERCEL_OIDC_TOKEN is provisioned automatically. ' +
-        'See https://vercel.com/docs/ai-gateway for setup.',
+      'OPENROUTER_API_KEY is not set. Required for chat/structured-output calls. ' +
+        'Get a key at https://openrouter.ai/keys',
     )
   }
 }
 
 /**
- * Returns the configured chat model identifier for `generateText`/`streamText`.
- *
- * AI SDK v6 routes plain `'provider/model'` strings through AI Gateway
- * automatically when credentials are present — no wrapper package needed.
+ * Returns the configured chat model for `generateText`/`streamText`.
  *
  * Usage:
  *
  *   import { generateText } from 'ai'
- *   import { getChatModelId } from '@/lib/ai-provider'
+ *   import { getChatModel } from '@/lib/ai-provider'
  *
  *   const result = await generateText({
- *     model: getChatModelId(),
+ *     model: getChatModel(),
  *     prompt: '...',
  *   })
  */
-export function getChatModelId(): string {
-  return process.env.AI_GATEWAY_MODEL || DEFAULT_CHAT_MODEL
+export function getChatModel(): LanguageModel {
+  const modelId = process.env.OPENROUTER_MODEL || DEFAULT_CHAT_MODEL
+  return getOpenRouterProvider()(modelId)
 }
 
 /**
- * Alias for document-type classification (B/L vs Invoice vs Packing List).
- * Same underlying model as the parser today — separate export so the call
- * site can later swap to a cheaper classifier model without touching the
- * parser's call site.
+ * Model for document-type classification (B/L vs Invoice vs Packing List).
+ * Falls back to the main chat model when no override is set.
  */
-export function getClassificationModelId(): string {
-  return process.env.AI_GATEWAY_CLASSIFICATION_MODEL || getChatModelId()
+export function getClassificationModel(): LanguageModel {
+  const modelId =
+    process.env.OPENROUTER_CLASSIFICATION_MODEL ||
+    process.env.OPENROUTER_MODEL ||
+    DEFAULT_CHAT_MODEL
+  return getOpenRouterProvider()(modelId)
 }
 
 /**
- * Alias for structured document extraction (B/L, Invoice, Packing List).
+ * Model for structured document extraction (B/L, Invoice, Packing List).
  */
-export function getParsingModelId(): string {
-  return process.env.AI_GATEWAY_PARSING_MODEL || getChatModelId()
+export function getParsingModel(): LanguageModel {
+  const modelId =
+    process.env.OPENROUTER_PARSING_MODEL ||
+    process.env.OPENROUTER_MODEL ||
+    DEFAULT_CHAT_MODEL
+  return getOpenRouterProvider()(modelId)
 }
 
 /**
- * Alias for HS code candidate re-ranking (OPE-68).
+ * Model for HS code candidate re-ranking.
  */
-export function getRerankingModelId(): string {
-  return process.env.AI_GATEWAY_RERANKING_MODEL || getChatModelId()
+export function getRerankingModel(): LanguageModel {
+  const modelId =
+    process.env.OPENROUTER_RERANKING_MODEL ||
+    process.env.OPENROUTER_MODEL ||
+    DEFAULT_CHAT_MODEL
+  return getOpenRouterProvider()(modelId)
 }
 
 /**
