@@ -6,17 +6,15 @@ import type { Dict } from '@open-mercato/shared/lib/i18n/context'
 import { I18nProvider } from '@open-mercato/shared/lib/i18n/context'
 import { ThemeProvider, FrontendLayout, QueryProvider, AuthFooter } from '@open-mercato/ui'
 import { ClientBootstrapProvider } from '@/components/ClientBootstrap'
-import { GlobalNoticeBars } from '@/components/GlobalNoticeBars'
 import { ComponentOverridesBootstrap } from '@/components/ComponentOverridesBootstrap'
 
 type AppProvidersProps = {
   children: ReactNode
   locale: Locale
   dict: Dict
-  demoModeEnabled: boolean
 }
 
-export function AppProviders({ children, locale, dict, demoModeEnabled }: AppProvidersProps) {
+export function AppProviders({ children, locale, dict }: AppProvidersProps) {
   return (
     <I18nProvider locale={locale} dict={dict}>
       <ClientBootstrapProvider>
@@ -24,7 +22,6 @@ export function AppProviders({ children, locale, dict, demoModeEnabled }: AppPro
           <ThemeProvider>
             <QueryProvider>
               <FrontendLayout footer={<AuthFooter />}>{children}</FrontendLayout>
-              <GlobalNoticeBars demoModeEnabled={demoModeEnabled} />
             </QueryProvider>
           </ThemeProvider>
         </ComponentOverridesBootstrap>

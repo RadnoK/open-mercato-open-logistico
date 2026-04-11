@@ -33,7 +33,6 @@ export default async function RootLayout({
 }>) {
   const locale = await detectLocale()
   const dict = await loadDictionary(locale)
-  const demoModeEnabled = process.env.DEMO_MODE === 'true'
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
@@ -55,7 +54,7 @@ export default async function RootLayout({
         />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning data-gramm="false">
-        <AppProviders locale={locale} dict={dict} demoModeEnabled={demoModeEnabled}>
+        <AppProviders locale={locale} dict={dict}>
           {children}
         </AppProviders>
       </body>
