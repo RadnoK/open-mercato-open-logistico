@@ -213,6 +213,12 @@ export class ClearanceItem {
   @Property({ name: 'selected_hs_measures', type: 'jsonb', nullable: true })
   selectedHsMeasures?: unknown | null
 
+  @Property({ name: 'hs_search_status', type: 'varchar', length: 20, default: 'pending' })
+  hsSearchStatus: 'pending' | 'running' | 'done' | 'failed' = 'pending'
+
+  @Property({ name: 'hs_search_error', type: 'text', nullable: true })
+  hsSearchError?: string | null
+
   @Property({ name: 'consistency_errors', type: 'jsonb', nullable: true })
   consistencyErrors?: unknown | null
 

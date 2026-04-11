@@ -8,6 +8,9 @@ const events = [
   { id: 'customs_clearance.clearance.classified', label: 'Clearance Documents Classified', entity: 'clearance', category: 'lifecycle', clientBroadcast: true },
   { id: 'customs_clearance.clearance.parsed', label: 'Clearance Parsed', entity: 'clearance', category: 'lifecycle', clientBroadcast: true },
   { id: 'customs_clearance.clearance.completed', label: 'Clearance Completed', entity: 'clearance', category: 'lifecycle', clientBroadcast: true },
+  { id: 'customs_clearance.clearance.hs_suggest_started', label: 'HS Suggest Started', entity: 'clearance', category: 'lifecycle', clientBroadcast: true },
+  { id: 'customs_clearance.clearance.hs_suggest_item_done', label: 'HS Suggest Item Done', entity: 'clearance', category: 'lifecycle', clientBroadcast: true },
+  { id: 'customs_clearance.clearance.hs_suggest_completed', label: 'HS Suggest Completed', entity: 'clearance', category: 'lifecycle', clientBroadcast: true },
   { id: 'customs_clearance.hs_index.reindexed', label: 'HS Code Index Reindexed', entity: 'hs_index', category: 'lifecycle', clientBroadcast: false },
 ] as const
 
