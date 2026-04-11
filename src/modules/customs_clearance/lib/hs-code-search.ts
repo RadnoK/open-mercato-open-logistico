@@ -27,10 +27,10 @@
  *     function throws only for programmer-error conditions (missing deps).
  */
 
-import { generateObject } from 'ai'
 import { z } from 'zod'
 import type { EntityManager } from '@mikro-orm/postgresql'
-import { getRerankingModelId } from '@/lib/ai-provider'
+import { getRerankingModel } from '@/lib/ai-provider'
+import { generateStructured } from '@/lib/ai/structured-output'
 import {
   IsztarClient,
   flattenNomenclatureTree,
@@ -239,9 +239,10 @@ async function pickChapter(
   logger: NonNullable<HsCodeSearchOpts['logger']>,
 ): Promise<string | null> {
   try {
-    const result = await generateObject({
-      model: getRerankingModelId(),
+    const result = await generateStructured({
+      model: getRerankingModel(),
       schema: chapterPickSchema,
+      schemaName: 'hs_chapter_pick',
       system: CHAPTER_PICK_SYSTEM,
       prompt: `Product description: ${queryText}\n\nReturn the 2-digit chapter code most likely to contain this product.`,
     })
@@ -318,9 +319,10 @@ async function rerankWithLlm(
     `Pick the top ${FINAL_TOP_N} most relevant codes.`
 
   try {
-    const result = await generateObject({
-      model: getRerankingModelId(),
+    const result = await generateStructured({
+      model: getRerankingModel(),
       schema: rerankerOutputSchema,
+      schemaName: 'hs_rerank',
       system: RERANKER_SYSTEM,
       prompt,
     })

@@ -1,11 +1,11 @@
 /**
  * Unit tests for lib/hs-code-search.ts (OPE-68).
  *
- * Uses Jest globals (@types/jest) — same convention as hs-code-indexer.test.ts
- * and isztar-client.test.ts. Do NOT add `import ... from 'vitest'` — this
- * project runs on Jest.
+ * Uses vitest — matches the rest of the repo after the #44 Jest→Vitest
+ * migration.
  */
 
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import type {
   FlattenedNomenclatureEntry,
   IsztarCodesResponse,
@@ -17,17 +17,17 @@ import { IsztarClient } from '../isztar-client'
 // Mock ai-provider to avoid env var checks
 // ---------------------------------------------------------------------------
 
-jest.mock('@/lib/ai-provider', () => ({
-  getRerankingModelId: () => 'test/reranker-model',
+vi.mock('@/lib/ai-provider', () => ({
+  getRerankingModel: () => ({ client: {}, model: 'test/reranker-model' }),
 }))
 
 // ---------------------------------------------------------------------------
-// Mock the `ai` SDK's generateObject — same pattern as document-classifier.
+// Mock generateStructured — replaces the old `ai` SDK's generateObject.
 // ---------------------------------------------------------------------------
 
-const mockGenerateObject = jest.fn()
-jest.mock('ai', () => ({
-  generateObject: (...args: unknown[]) => mockGenerateObject(...args),
+const mockGenerateStructured = vi.fn()
+vi.mock('@/lib/ai/structured-output', () => ({
+  generateStructured: (...args: unknown[]) => mockGenerateStructured(...args),
 }))
 
 // Import after mocks are set up
@@ -108,17 +108,31 @@ function cosineDistance(a: number[], b: number[]): number {
   return 1 - dot / denom
 }
 
-/** Deterministic embedder: first slot = sum of codepoints, rest = zeros. */
+/**
+ * Deterministic embedder: spreads codepoints across the full vector so that
+ * two texts with different content produce non-collinear vectors (cosine
+ * distance > 0). A single-dimension embedder collapses all texts onto the
+ * same ray and makes the threshold test vacuous.
+ */
+function hashToVector(text: string, dim: number): number[] {
+  const vec = new Array<number>(dim).fill(0)
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    vec[code % dim] += 1
+    vec[(code * 31) % dim] += 0.5
+  }
+  // Normalize to unit length so cosine distance is stable.
+  let norm = 0
+  for (const v of vec) norm += v * v
+  norm = Math.sqrt(norm)
+  if (norm > 0) for (let i = 0; i < dim; i++) vec[i] /= norm
+  return vec
+}
+
 function createFakeEmbedder(dim = 768) {
   return {
     async embedBatch(texts: string[]): Promise<number[][]> {
-      return texts.map((t) => {
-        const vec = new Array<number>(dim).fill(0)
-        let sum = 0
-        for (let i = 0; i < t.length; i++) sum += t.charCodeAt(i)
-        vec[0] = sum / 10000
-        return vec
-      })
+      return texts.map((t) => hashToVector(t, dim))
     },
   }
 }
@@ -130,10 +144,7 @@ function makeRow(
   language: 'EN' | 'PL' = 'EN',
   dim = 768,
 ): StoredRow {
-  const vec = new Array<number>(dim).fill(0)
-  let sum = 0
-  for (let i = 0; i < description.length; i++) sum += description.charCodeAt(i)
-  vec[0] = sum / 10000
+  const vec = hashToVector(description, dim)
   return {
     code,
     description,
@@ -208,7 +219,7 @@ const TREE_FIXTURE: IsztarCodesResponse = {
 // ---------------------------------------------------------------------------
 
 beforeEach(() => {
-  mockGenerateObject.mockReset()
+  mockGenerateStructured.mockReset()
 })
 
 describe('buildQueryText', () => {
@@ -243,7 +254,7 @@ describe('suggestHsCodes — vector branch', () => {
     })
 
     // Reranker returns one suggestion.
-    mockGenerateObject.mockResolvedValueOnce({
+    mockGenerateStructured.mockResolvedValueOnce({
       object: {
         suggestions: [
           {
@@ -274,7 +285,7 @@ describe('suggestHsCodes — vector branch', () => {
     expect(result[0].source).toBe('vector')
     expect(result[0].dutyRate).toBe('10.00%')
     // The reranker was called exactly once — no tree-walk chapter pick.
-    expect(mockGenerateObject).toHaveBeenCalledTimes(1)
+    expect(mockGenerateStructured).toHaveBeenCalledTimes(1)
   })
 
   it('falls back to tree walk when vector index is empty', async () => {
@@ -284,7 +295,7 @@ describe('suggestHsCodes — vector branch', () => {
     })
 
     // First call = chapter pick, second = reranker
-    mockGenerateObject
+    mockGenerateStructured
       .mockResolvedValueOnce({ object: { chapter: '87', reasoning: 'Vehicles' } })
       .mockResolvedValueOnce({
         object: {
@@ -310,7 +321,7 @@ describe('suggestHsCodes — vector branch', () => {
     expect(result).toHaveLength(1)
     expect(result[0].source).toBe('tree-walk')
     expect(result[0].code).toBe('8703230000')
-    expect(mockGenerateObject).toHaveBeenCalledTimes(2)
+    expect(mockGenerateStructured).toHaveBeenCalledTimes(2)
   })
 
   it('falls back to tree walk when top distance exceeds threshold', async () => {
@@ -325,7 +336,7 @@ describe('suggestHsCodes — vector branch', () => {
       '8703230000': measuresWithRate('8703230000', '10.00%'),
     })
 
-    mockGenerateObject
+    mockGenerateStructured
       .mockResolvedValueOnce({ object: { chapter: '87', reasoning: 'Vehicles' } })
       .mockResolvedValueOnce({
         object: {
@@ -367,7 +378,7 @@ describe('suggestHsCodes — reranker degradation', () => {
       '8703240000': measuresWithRate('8703240000', '10.00%'),
     })
 
-    mockGenerateObject.mockRejectedValueOnce(new Error('LLM timeout'))
+    mockGenerateStructured.mockRejectedValueOnce(new Error('LLM timeout'))
 
     const result = await suggestHsCodes(
       'Passenger cars 1.5L-3.0L diesel',
@@ -397,7 +408,7 @@ describe('suggestHsCodes — enrichment resilience', () => {
     // Client's getMeasures throws for this code (no fixture).
     const client = createFakeClient([], {})
 
-    mockGenerateObject.mockResolvedValueOnce({
+    mockGenerateStructured.mockResolvedValueOnce({
       object: {
         suggestions: [
           {
@@ -437,7 +448,7 @@ describe('suggestHsCodes — cold start', () => {
     const client = createFakeClient([], {})
 
     // Chapter pick returns nothing usable — simulate LLM failure.
-    mockGenerateObject.mockRejectedValueOnce(new Error('LLM down'))
+    mockGenerateStructured.mockRejectedValueOnce(new Error('LLM down'))
 
     const result = await suggestHsCodes('Random widget', undefined, {
       em: { getConnection: () => conn } as unknown as HsCodeSearchOpts['em'],

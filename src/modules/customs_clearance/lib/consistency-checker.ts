@@ -1,5 +1,5 @@
-import { generateObject } from 'ai'
 import { getMatchingModel } from '../../../lib/ai-provider'
+import { generateStructured } from '../../../lib/ai/structured-output'
 import type {
   BillOfLadingData,
   CommercialInvoiceData,
@@ -165,9 +165,10 @@ async function matchItemsWithLLM(
     sections.push('', 'BILL OF LADING ITEMS:', ...blItems.map(formatBLItem))
   }
 
-  const result = await generateObject({
+  const result = await generateStructured({
     model: getMatchingModel(),
     schema: itemMatchingResultSchema,
+    schemaName: 'item_matching',
     system: MATCHING_SYSTEM_PROMPT,
     prompt: sections.join('\n'),
   })

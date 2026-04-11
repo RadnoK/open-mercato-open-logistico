@@ -311,7 +311,11 @@ export class IsztarClient {
     try {
       const response = await fetchImpl(url, {
         method: 'GET',
-        headers: { Accept: 'application/json' },
+        // ISZTAR4 rejects a bare `application/json` Accept with HTTP 406 —
+        // confirmed April 2026. Sending `application/json, */*` (or just
+        // `*/*`) makes the JBoss Web backend happy. Smoke-tested against
+        // /goods-nomenclature/codes on 2026-04-11.
+        headers: { Accept: 'application/json, */*' },
         signal: controller.signal,
       })
       if (!response.ok) {

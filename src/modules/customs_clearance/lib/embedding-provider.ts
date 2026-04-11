@@ -1,18 +1,18 @@
 /**
  * Embedding provider for the customs_clearance HS code vector index.
  *
- * Thin wrapper around the `ai` SDK's `embedMany` using the OpenAI-compatible
- * embedder configured in `src/lib/ai-provider.ts`. Chat-completions gateways
- * (AI Gateway, OpenRouter) are NOT used for embeddings — those do not expose
- * an embeddings endpoint.
+ * Thin wrapper around `embedTexts` (openai SDK) using the OpenAI-compatible
+ * embedder configured in `src/lib/ai-provider.ts`. OpenRouter is NOT used for
+ * embeddings — customs_clearance points `EMBEDDING_BASE_URL` directly at the
+ * embedding provider of choice (OpenAI, Google OpenAI-compat, Voyage, etc.).
  *
  * Target dimensionality is 768. Providers returning larger vectors are
  * truncated on write so the vector column shape stays stable regardless of
  * which provider the host env picks.
  */
 
-import { embedMany } from 'ai'
 import { getEmbeddingConfig, getEmbeddingModel } from '@/lib/ai-provider'
+import { embedTexts } from '@/lib/ai/embeddings'
 
 export const EMBEDDING_DIMENSIONS = 768
 export const EMBEDDING_BATCH_SIZE = 96
@@ -56,8 +56,8 @@ export async function embedBatch(
   const runEmbed =
     options.embedFn ??
     (async (chunk: string[]) => {
-      const result = await embedMany({ model: getEmbeddingModel(), values: chunk })
-      return result.embeddings as number[][]
+      const result = await embedTexts(getEmbeddingModel(), chunk)
+      return result.embeddings
     })
 
   for (let i = 0; i < texts.length; i += EMBEDDING_BATCH_SIZE) {

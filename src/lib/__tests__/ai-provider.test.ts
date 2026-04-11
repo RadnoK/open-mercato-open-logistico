@@ -33,7 +33,7 @@ describe('ai-provider: chat layer', () => {
     delete process.env.OPENROUTER_MODEL
     const { getChatModel } = await import('../ai-provider')
     const model = getChatModel()
-    expect(model.modelId).toBe('openai/gpt-4.1')
+    expect(model.model).toBe('openai/gpt-4.1')
   })
 
   it('getChatModel honours OPENROUTER_MODEL override', async () => {
@@ -41,7 +41,7 @@ describe('ai-provider: chat layer', () => {
     process.env.OPENROUTER_MODEL = 'anthropic/claude-sonnet-4.6'
     const { getChatModel } = await import('../ai-provider')
     const model = getChatModel()
-    expect(model.modelId).toBe('anthropic/claude-sonnet-4.6')
+    expect(model.model).toBe('anthropic/claude-sonnet-4.6')
   })
 
   it('getClassificationModel / getParsingModel / getRerankingModel default to the main model', async () => {
@@ -51,9 +51,9 @@ describe('ai-provider: chat layer', () => {
     delete process.env.OPENROUTER_PARSING_MODEL
     delete process.env.OPENROUTER_RERANKING_MODEL
     const mod = await import('../ai-provider')
-    expect(mod.getClassificationModel().modelId).toBe('openai/gpt-4.1')
-    expect(mod.getParsingModel().modelId).toBe('openai/gpt-4.1')
-    expect(mod.getRerankingModel().modelId).toBe('openai/gpt-4.1')
+    expect(mod.getClassificationModel().model).toBe('openai/gpt-4.1')
+    expect(mod.getParsingModel().model).toBe('openai/gpt-4.1')
+    expect(mod.getRerankingModel().model).toBe('openai/gpt-4.1')
   })
 
   it('getClassificationModel honours its own override independently', async () => {
@@ -61,8 +61,8 @@ describe('ai-provider: chat layer', () => {
     process.env.OPENROUTER_MODEL = 'openai/gpt-4.1'
     process.env.OPENROUTER_CLASSIFICATION_MODEL = 'openai/gpt-4.1-mini'
     const { getClassificationModel, getParsingModel } = await import('../ai-provider')
-    expect(getClassificationModel().modelId).toBe('openai/gpt-4.1-mini')
-    expect(getParsingModel().modelId).toBe('openai/gpt-4.1') // untouched
+    expect(getClassificationModel().model).toBe('openai/gpt-4.1-mini')
+    expect(getParsingModel().model).toBe('openai/gpt-4.1') // untouched
   })
 })
 
@@ -115,6 +115,6 @@ describe('ai-provider: embedding layer', () => {
     const model = getEmbeddingModel()
     expect(model).toBeDefined()
     expect(typeof model).toBe('object')
-    expect(model.modelId).toBe('text-embedding-3-small')
+    expect(model.model).toBe('text-embedding-3-small')
   })
 })
