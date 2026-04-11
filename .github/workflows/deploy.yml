@@ -161,6 +161,32 @@ jobs:
             --limit 50 \
             2>/dev/null || echo "Could not fetch migration logs"
 
+      - name: Initialize app (first deploy only)
+        if: inputs.db_name == 'open_mercato'
+        run: |
+          JOB_NAME="${{ inputs.service_prefix }}-migrations"
+          SECRETS_PREFIX="${{ inputs.secrets_prefix || inputs.service_prefix }}"
+
+          gcloud run jobs update $JOB_NAME \
+            --region ${{ env.REGION }} \
+            --project ${{ env.GCP_PROJECT }} \
+            --args="yarn,initialize" \
+            --max-retries 0 \
+            --task-timeout 20m
+
+          gcloud run jobs execute $JOB_NAME \
+            --region ${{ env.REGION }} \
+            --project ${{ env.GCP_PROJECT }} \
+            --wait
+
+          echo "Fetching initialization logs..."
+          gcloud run jobs executions logs read \
+            --job $JOB_NAME \
+            --region ${{ env.REGION }} \
+            --project ${{ env.GCP_PROJECT }} \
+            --limit 50 \
+            2>/dev/null || echo "Could not fetch initialization logs"
+
       - name: Deploy service
         run: |
           IMAGE="${{ env.REGISTRY }}/${{ env.GCP_PROJECT }}/open-mercato/${{ inputs.service_prefix }}:${{ inputs.image_tag }}"
