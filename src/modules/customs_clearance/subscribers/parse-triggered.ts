@@ -1,8 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql'
 import { ClearanceRequest, ClearanceDocument, ClearanceItem, ClearanceStatus, DocumentType } from '../data/entities'
-import type { BillOfLadingData, CommercialInvoiceData, PackingListData } from '../data/validators'
+import type { CommercialInvoiceData } from '../data/validators'
 import { parseDocument } from '../lib/document-parser'
-import { checkConsistency } from '../lib/consistency-checker'
 import { emitCustomsClearanceEvent } from '../events'
 
 export const metadata = {
@@ -32,8 +31,6 @@ export default async function handler(
       deletedAt: null,
     })
 
-    const extractedByType = new Map<DocumentType, unknown>()
-
     // Parse each classified document using its classified type
     for (const doc of docs) {
       if (!doc.rawText) {
@@ -47,8 +44,6 @@ export default async function handler(
       doc.extractedData = data
       doc.extractionErrors = errors.length > 0 ? errors : null
       doc.updatedAt = new Date()
-
-      if (data) extractedByType.set(docType, data)
 
       // Create ClearanceItem records from commercial invoice line items
       if (docType === DocumentType.COMMERCIAL_INVOICE && data) {
@@ -77,22 +72,7 @@ export default async function handler(
       }
     }
 
-    // Run consistency check if all 3 documents were parsed successfully
-    const blData = extractedByType.get(DocumentType.BILL_OF_LADING) as BillOfLadingData | undefined
-    const invData = extractedByType.get(DocumentType.COMMERCIAL_INVOICE) as CommercialInvoiceData | undefined
-    const plData = extractedByType.get(DocumentType.PACKING_LIST) as PackingListData | undefined
-
-    if (blData && invData && plData) {
-      try {
-        const report = checkConsistency(blData, invData, plData)
-        clearance.consistencyReport = report
-        clearance.status = ClearanceStatus.VERIFIED
-      } catch {
-        clearance.status = ClearanceStatus.PARSED
-      }
-    } else {
-      clearance.status = ClearanceStatus.PARSED
-    }
+    clearance.status = ClearanceStatus.PARSED
 
     await em.flush()
 
