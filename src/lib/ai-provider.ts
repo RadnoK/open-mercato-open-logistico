@@ -125,7 +125,7 @@ export function getRerankingModel(): LanguageModel {
 }
 
 /**
- * Alias for cross-document item matching (OPE-98).
+ * Model for cross-document item matching (OPE-98).
  */
 export function getMatchingModel(): LanguageModel {
   const modelId =
