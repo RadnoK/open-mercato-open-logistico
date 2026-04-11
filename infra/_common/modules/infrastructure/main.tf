@@ -232,6 +232,22 @@ resource "google_secret_manager_secret_version" "encryption_key" {
   secret_data = random_password.encryption_key.result
 }
 
+resource "google_secret_manager_secret" "openrouter_api_key" {
+  project   = var.project_id
+  secret_id = "${local.secret_prefix}-openrouter-api-key"
+
+  replication {
+    auto {}
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_secret_manager_secret_version" "openrouter_api_key" {
+  secret      = google_secret_manager_secret.openrouter_api_key.id
+  secret_data = var.openrouter_api_key
+}
+
 # ---------------------------------------------------------------------------
 # GitHub Actions Service Account + OIDC Workload Identity
 # ---------------------------------------------------------------------------

@@ -17,17 +17,6 @@ interface ParseTriggeredPayload {
   tenantId: string
 }
 
-interface AttachmentRow {
-  id: string
-  content: string | null
-}
-
-const DOC_TYPE_MAP: { field: 'billOfLadingAttachmentId' | 'commercialInvoiceAttachmentId' | 'packingListAttachmentId'; type: DocumentType }[] = [
-  { field: 'billOfLadingAttachmentId', type: DocumentType.BILL_OF_LADING },
-  { field: 'commercialInvoiceAttachmentId', type: DocumentType.COMMERCIAL_INVOICE },
-  { field: 'packingListAttachmentId', type: DocumentType.PACKING_LIST },
-]
-
 export default async function handler(
   payload: ParseTriggeredPayload,
   ctx: { resolve: <T = any>(name: string) => T },
@@ -37,70 +26,34 @@ export default async function handler(
   const clearance = await em.findOneOrFail(ClearanceRequest, { id: payload.id })
 
   try {
-    // Load attachment content for each document
-    const attachmentIds = DOC_TYPE_MAP
-      .map((m) => clearance[m.field])
-      .filter((id): id is string => id != null)
+    // Load ClearanceDocument rows created by the classify step
+    const docs = await em.find(ClearanceDocument, {
+      clearanceRequestId: clearance.id,
+      deletedAt: null,
+    })
 
-    const attachmentRows: AttachmentRow[] = attachmentIds.length > 0
-      ? await em.getConnection().execute(
-          `SELECT id, content FROM attachments WHERE id = ANY(?)`,
-          [attachmentIds],
-        )
-      : []
-
-    const attachmentById = new Map(attachmentRows.map((r) => [r.id, r]))
-
-    // Parse each document and collect extracted data by type
     const extractedByType = new Map<DocumentType, unknown>()
 
-    for (const mapping of DOC_TYPE_MAP) {
-      const attachmentId = clearance[mapping.field]
-      if (!attachmentId) continue
-
-      const attachment = attachmentById.get(attachmentId)
-      const rawText = attachment?.content ?? null
-
-      const now = new Date()
-
-      if (!rawText) {
-        const doc = em.create(ClearanceDocument, {
-          clearanceRequestId: clearance.id,
-          document_type: mapping.type,
-          attachmentId,
-          rawText: null,
-          extractedData: null,
-          extractionErrors: ['No text content available for this attachment'],
-          organizationId: clearance.organizationId,
-          tenantId: clearance.tenantId,
-          createdAt: now,
-          updatedAt: now,
-        })
-        em.persist(doc)
+    // Parse each classified document using its classified type
+    for (const doc of docs) {
+      if (!doc.rawText) {
+        doc.extractionErrors = ['No text content available for this attachment']
         continue
       }
 
-      const { data, errors } = await parseDocument(rawText, mapping.type)
+      const docType = (doc.classifiedType ?? doc.document_type) as DocumentType
+      const { data, errors } = await parseDocument(doc.rawText, docType)
 
-      const doc = em.create(ClearanceDocument, {
-        clearanceRequestId: clearance.id,
-        document_type: mapping.type,
-        attachmentId,
-        rawText,
-        extractedData: data,
-        extractionErrors: errors.length > 0 ? errors : null,
-        organizationId: clearance.organizationId,
-        tenantId: clearance.tenantId,
-        createdAt: now,
-        updatedAt: now,
-      })
-      em.persist(doc)
+      doc.extractedData = data
+      doc.extractionErrors = errors.length > 0 ? errors : null
+      doc.updatedAt = new Date()
 
-      if (data) extractedByType.set(mapping.type, data)
+      if (data) extractedByType.set(docType, data)
 
       // Create ClearanceItem records from commercial invoice line items
-      if (mapping.type === DocumentType.COMMERCIAL_INVOICE && data) {
+      if (docType === DocumentType.COMMERCIAL_INVOICE && data) {
         const invoiceData = data as CommercialInvoiceData
+        const now = new Date()
         for (const item of invoiceData.items) {
           const clearanceItem = em.create(ClearanceItem, {
             clearanceRequestId: clearance.id,
@@ -135,7 +88,6 @@ export default async function handler(
         clearance.consistencyReport = report
         clearance.status = ClearanceStatus.VERIFIED
       } catch {
-        // Consistency check failed — still mark as parsed (partial success)
         clearance.status = ClearanceStatus.PARSED
       }
     } else {

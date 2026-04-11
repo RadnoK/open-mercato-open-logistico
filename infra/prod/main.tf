@@ -7,6 +7,7 @@ module "infrastructure" {
   service_name_prefix = "ol-prod"
   github_org          = var.github_org
   github_repo         = var.github_repo
+  openrouter_api_key  = var.openrouter_api_key
 }
 
 module "mercato" {
@@ -24,10 +25,11 @@ module "mercato" {
   memory                    = "2Gi"
   cpu                       = "1"
 
-  database_secret_id       = module.infrastructure.database_url_secret_id
-  jwt_secret_id            = module.infrastructure.jwt_secret_secret_id
-  auth_secret_id           = module.infrastructure.auth_secret_secret_id
-  encryption_key_secret_id = module.infrastructure.encryption_key_secret_id
+  database_secret_id           = module.infrastructure.database_url_secret_id
+  jwt_secret_id                = module.infrastructure.jwt_secret_secret_id
+  auth_secret_id               = module.infrastructure.auth_secret_secret_id
+  encryption_key_secret_id     = module.infrastructure.encryption_key_secret_id
+  openrouter_api_key_secret_id = module.infrastructure.openrouter_api_key_secret_id
 
   depends_on = [module.infrastructure]
 }

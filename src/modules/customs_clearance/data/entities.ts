@@ -82,6 +82,15 @@ export class ClearanceDocument {
   @Property({ name: 'extracted_data', type: 'jsonb', nullable: true })
   extractedData?: unknown | null
 
+  @Property({ name: 'classified_type', type: 'text', nullable: true })
+  classifiedType?: 'bill_of_lading' | 'commercial_invoice' | 'packing_list' | 'unknown' | null
+
+  @Property({ name: 'classification_confidence', type: 'text', nullable: true })
+  classificationConfidence?: 'high' | 'medium' | 'low' | null
+
+  @Property({ name: 'classification_reasoning', type: 'text', nullable: true })
+  classificationReasoning?: string | null
+
   @Property({ name: 'extraction_errors', type: 'jsonb', nullable: true })
   extractionErrors?: string[] | null
 

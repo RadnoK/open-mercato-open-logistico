@@ -213,11 +213,13 @@ jobs:
             SECRETS="JWT_SECRET=${SECRETS_PREFIX}-jwt-secret:latest"
             SECRETS="${SECRETS},AUTH_SECRET=${SECRETS_PREFIX}-auth-secret:latest"
             SECRETS="${SECRETS},TENANT_DATA_ENCRYPTION_KEY=${SECRETS_PREFIX}-encryption-key:latest"
+            SECRETS="${SECRETS},OPENROUTER_API_KEY=${SECRETS_PREFIX}-openrouter-api-key:latest"
           else
             SECRETS="DATABASE_URL=${SECRETS_PREFIX}-database-url:latest"
             SECRETS="${SECRETS},JWT_SECRET=${SECRETS_PREFIX}-jwt-secret:latest"
             SECRETS="${SECRETS},AUTH_SECRET=${SECRETS_PREFIX}-auth-secret:latest"
             SECRETS="${SECRETS},TENANT_DATA_ENCRYPTION_KEY=${SECRETS_PREFIX}-encryption-key:latest"
+            SECRETS="${SECRETS},OPENROUTER_API_KEY=${SECRETS_PREFIX}-openrouter-api-key:latest"
           fi
 
           gcloud run deploy $SERVICE_NAME \

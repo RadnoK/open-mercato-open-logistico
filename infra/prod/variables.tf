@@ -17,3 +17,9 @@ variable "github_repo" {
   type    = string
   default = "open-mercato-open-logistico"
 }
+
+variable "openrouter_api_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}

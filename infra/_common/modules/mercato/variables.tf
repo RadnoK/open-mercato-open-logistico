@@ -96,3 +96,8 @@ variable "encryption_key_secret_id" {
   type        = string
   description = "Secret ID for TENANT_DATA_ENCRYPTION_KEY"
 }
+
+variable "openrouter_api_key_secret_id" {
+  type        = string
+  description = "Secret ID for OPENROUTER_API_KEY"
+}
