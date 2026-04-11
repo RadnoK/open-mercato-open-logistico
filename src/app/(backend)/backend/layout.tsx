@@ -374,7 +374,7 @@ export default async function BackendLayout({ children, params }: { children: Re
 
   const mobileSidebarContent = <OrganizationSwitcher compact />
 
-  const demoModeEnabled = parseBooleanWithDefault(process.env.DEMO_MODE, true)
+  const demoModeEnabled = parseBooleanWithDefault(process.env.DEMO_MODE, false)
   const deployEnv = process.env.DEPLOY_ENV
   const baseProductName = translate('appShell.productName', 'Open Mercato')
   const productName = deployEnv && deployEnv !== 'local'
