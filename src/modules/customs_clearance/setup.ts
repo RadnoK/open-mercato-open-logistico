@@ -115,8 +115,7 @@ const workflowDefinition = {
     eventPattern: 'customs_clearance.clearance.created',
     config: {
       contextMapping: [
-        { targetKey: 'clearanceRequestId', sourceExpression: 'entity.id' },
-        { targetKey: 'title', sourceExpression: 'entity.title' },
+        { targetKey: 'clearanceRequestId', sourceExpression: 'id' },
       ],
       maxConcurrentInstances: 10,
       entityType: 'ClearanceRequest',
@@ -127,9 +126,9 @@ const workflowDefinition = {
 
 export const setup: ModuleSetupConfig = {
   defaultRoleFeatures: {
-    superadmin: ['customs_clearance.*'],
-    admin: ['customs_clearance.*'],
-    employee: ['customs_clearance.view'],
+    superadmin: ['customs_clearance.*', 'workflows.*'],
+    admin: ['customs_clearance.*', 'workflows.*'],
+    employee: ['customs_clearance.view', 'workflows.view'],
   },
 
   seedDefaults: async (ctx) => {
@@ -142,9 +141,11 @@ export const setup: ModuleSetupConfig = {
     })
 
     if (existing) {
+      const existingTriggers = existing.definition?.triggers ?? []
       const needsUpdate =
         existing.definition.steps.length !== workflowDefinition.steps.length ||
-        existing.definition.transitions.length !== workflowDefinition.transitions.length
+        existing.definition.transitions.length !== workflowDefinition.transitions.length ||
+        existingTriggers.length !== workflowDefinition.triggers.length
       if (needsUpdate) {
         existing.definition = workflowDefinition
         await ctx.em.flush()
