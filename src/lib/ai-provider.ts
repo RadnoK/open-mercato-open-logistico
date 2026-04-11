@@ -46,43 +46,28 @@ type EmbeddingModel = ReturnType<ReturnType<typeof createOpenAI>['textEmbeddingM
 // ---------------------------------------------------------------------------
 
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
-const DEFAULT_OPENROUTER_MODEL = 'openai/gpt-4.1'
-const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini'
+const DEFAULT_MODEL = 'openai/gpt-4.1'
 
 /**
- * Returns true when running locally with a direct OpenAI key (no OpenRouter).
- */
-function useDirectOpenAI(): boolean {
-  return !process.env.OPENROUTER_API_KEY && !!process.env.OPENAI_API_KEY
-}
-
-/**
- * Lazily creates the AI provider (OpenRouter or direct OpenAI).
+ * Lazily creates the OpenRouter AI provider.
  */
 function getProvider() {
-  if (useDirectOpenAI()) {
-    return createOpenAI({ apiKey: process.env.OPENAI_API_KEY! })
-  }
   const apiKey = process.env.OPENROUTER_API_KEY
   if (!apiKey) {
     throw new Error(
-      'No AI provider configured. Set OPENROUTER_API_KEY or OPENAI_API_KEY.',
+      'No AI provider configured. Set OPENROUTER_API_KEY.',
     )
   }
   return createOpenAI({ baseURL: OPENROUTER_BASE_URL, apiKey })
-}
-
-function getDefaultModel(): string {
-  return useDirectOpenAI() ? DEFAULT_OPENAI_MODEL : DEFAULT_OPENROUTER_MODEL
 }
 
 /**
  * Fails early when no AI provider is configured.
  */
 export function assertChatConfigured(): void {
-  if (!process.env.OPENROUTER_API_KEY && !process.env.OPENAI_API_KEY) {
+  if (!process.env.OPENROUTER_API_KEY) {
     throw new Error(
-      'No AI provider configured. Set OPENROUTER_API_KEY or OPENAI_API_KEY.',
+      'No AI provider configured. Set OPENROUTER_API_KEY.',
     )
   }
 }
@@ -101,7 +86,7 @@ export function assertChatConfigured(): void {
  *   })
  */
 export function getChatModel(): LanguageModel {
-  const modelId = process.env.OPENROUTER_MODEL || getDefaultModel()
+  const modelId = process.env.OPENROUTER_MODEL || DEFAULT_MODEL
   return getProvider()(modelId)
 }
 
@@ -113,7 +98,7 @@ export function getClassificationModel(): LanguageModel {
   const modelId =
     process.env.OPENROUTER_CLASSIFICATION_MODEL ||
     process.env.OPENROUTER_MODEL ||
-    getDefaultModel()
+    DEFAULT_MODEL
   return getProvider()(modelId)
 }
 
@@ -124,7 +109,7 @@ export function getParsingModel(): LanguageModel {
   const modelId =
     process.env.OPENROUTER_PARSING_MODEL ||
     process.env.OPENROUTER_MODEL ||
-    getDefaultModel()
+    DEFAULT_MODEL
   return getProvider()(modelId)
 }
 
@@ -135,7 +120,7 @@ export function getRerankingModel(): LanguageModel {
   const modelId =
     process.env.OPENROUTER_RERANKING_MODEL ||
     process.env.OPENROUTER_MODEL ||
-    getDefaultModel()
+    DEFAULT_MODEL
   return getProvider()(modelId)
 }
 
@@ -146,7 +131,7 @@ export function getMatchingModel(): LanguageModel {
   const modelId =
     process.env.OPENROUTER_MATCHING_MODEL ||
     process.env.OPENROUTER_MODEL ||
-    getDefaultModel()
+    DEFAULT_MODEL
   return getProvider()(modelId)
 }
 

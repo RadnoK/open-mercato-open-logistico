@@ -181,6 +181,71 @@ function ParsedDataTab({ documents }: { documents: ClearanceDocument[] }) {
   )
 }
 
+function ConsistencyReportTable({ rows, title }: { rows: ConsistencyCheckResult[]; title: string }) {
+  const t = useT()
+
+  const statusIcon = (status: ConsistencyCheckResult['status']) => {
+    switch (status) {
+      case 'match': return <CheckCircle className="size-4 text-green-600" />
+      case 'mismatch': return <XCircle className="size-4 text-red-600" />
+      case 'warning': return <AlertTriangle className="size-4 text-yellow-600" />
+    }
+  }
+
+  if (rows.length === 0) return null
+
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold text-muted-foreground">{title}</h3>
+      <div className="rounded-lg border">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b bg-muted/50">
+              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.field', 'Field')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.source1', 'Source 1')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.value1', 'Value 1')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.source2', 'Source 2')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.value2', 'Value 2')}</th>
+              <th className="px-4 py-2 text-center font-medium">{t('customs_clearance.consistency.status', 'Status')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <React.Fragment key={i}>
+                <tr className={cn(
+                  'border-b last:border-0',
+                  row.status === 'mismatch' && 'bg-red-50 dark:bg-red-950/20',
+                  row.status === 'warning' && 'bg-yellow-50 dark:bg-yellow-950/20',
+                )}>
+                  <td className="px-4 py-2 font-medium">{row.field}</td>
+                  <td className="px-4 py-2 text-muted-foreground">{row.source1}</td>
+                  <td className={cn('px-4 py-2', row.status === 'mismatch' && 'font-semibold text-red-700 dark:text-red-400')}>{String(row.value1)}</td>
+                  <td className="px-4 py-2 text-muted-foreground">{row.source2}</td>
+                  <td className={cn('px-4 py-2', row.status === 'mismatch' && 'font-semibold text-red-700 dark:text-red-400')}>{String(row.value2)}</td>
+                  <td className="px-4 py-2 text-center">{statusIcon(row.status)}</td>
+                </tr>
+                {row.message && row.status !== 'match' && (
+                  <tr className={cn(
+                    row.status === 'mismatch' && 'bg-red-50 dark:bg-red-950/20',
+                    row.status === 'warning' && 'bg-yellow-50 dark:bg-yellow-950/20',
+                  )}>
+                    <td colSpan={6} className={cn(
+                      'px-4 pb-2 text-xs',
+                      row.status === 'mismatch' ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground',
+                    )}>
+                      {row.message}
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
 function ConsistencyTab({ report }: { report: ConsistencyCheckResult[] | null }) {
   const t = useT()
 
@@ -198,16 +263,44 @@ function ConsistencyTab({ report }: { report: ConsistencyCheckResult[] | null })
     warning: report.filter((r) => r.status === 'warning').length,
   }
 
-  const statusIcon = (status: ConsistencyCheckResult['status']) => {
-    switch (status) {
-      case 'match': return <CheckCircle className="size-4 text-green-600" />
-      case 'mismatch': return <XCircle className="size-4 text-red-600" />
-      case 'warning': return <AlertTriangle className="size-4 text-yellow-600" />
-    }
-  }
+  // Separate header-level checks from item-level checks
+  const headerFields = new Set([
+    'Total Gross Weight (kg)',
+    'Total Net Weight (kg)',
+    'Total Packages',
+    'Shipper / Seller Name',
+    'Consignee / Buyer Name',
+  ])
+  const headerRows = report.filter((r) => headerFields.has(r.field))
+  const itemRows = report.filter((r) => !headerFields.has(r.field))
+
+  // Sort: mismatches first, then warnings, then matches
+  const statusOrder = { mismatch: 0, warning: 1, match: 2 }
+  const sortByStatus = (a: ConsistencyCheckResult, b: ConsistencyCheckResult) =>
+    statusOrder[a.status] - statusOrder[b.status]
+  headerRows.sort(sortByStatus)
+  itemRows.sort(sortByStatus)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {/* Summary banner */}
+      {counts.mismatch > 0 ? (
+        <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900 dark:bg-red-950/30">
+          <XCircle className="size-5 text-red-600" />
+          <p className="text-sm font-medium text-red-800 dark:text-red-300">
+            {t('customs_clearance.consistency.mismatch_banner', '{count} discrepancies found — review before proceeding').replace('{count}', String(counts.mismatch))}
+          </p>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 dark:border-green-900 dark:bg-green-950/30">
+          <CheckCircle className="size-5 text-green-600" />
+          <p className="text-sm font-medium text-green-800 dark:text-green-300">
+            {t('customs_clearance.consistency.all_match_banner', 'All cross-document checks passed')}
+          </p>
+        </div>
+      )}
+
+      {/* Counters */}
       <div className="flex gap-4">
         <Badge variant="outline" className="gap-1">
           <CheckCircle className="size-3 text-green-600" />
@@ -223,41 +316,17 @@ function ConsistencyTab({ report }: { report: ConsistencyCheckResult[] | null })
         </Badge>
       </div>
 
-      <div className="rounded-lg border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b bg-muted/50">
-              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.field', 'Field')}</th>
-              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.source1', 'Source 1')}</th>
-              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.value1', 'Value 1')}</th>
-              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.source2', 'Source 2')}</th>
-              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.value2', 'Value 2')}</th>
-              <th className="px-4 py-2 text-center font-medium">{t('customs_clearance.consistency.status', 'Status')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {report.map((row, i) => (
-              <React.Fragment key={i}>
-                <tr className={cn('border-b last:border-0', row.status === 'mismatch' && 'bg-red-50 dark:bg-red-950/20')}>
-                  <td className="px-4 py-2 font-medium">{row.field}</td>
-                  <td className="px-4 py-2 text-muted-foreground">{row.source1}</td>
-                  <td className="px-4 py-2">{String(row.value1)}</td>
-                  <td className="px-4 py-2 text-muted-foreground">{row.source2}</td>
-                  <td className="px-4 py-2">{String(row.value2)}</td>
-                  <td className="px-4 py-2 text-center">{statusIcon(row.status)}</td>
-                </tr>
-                {row.message && (
-                  <tr className={cn(row.status === 'mismatch' && 'bg-red-50 dark:bg-red-950/20')}>
-                    <td colSpan={6} className="px-4 pb-2 text-xs text-muted-foreground">
-                      {row.message}
-                    </td>
-                  </tr>
-                )}
-              </React.Fragment>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {/* Header-level checks */}
+      <ConsistencyReportTable
+        rows={headerRows}
+        title={t('customs_clearance.consistency.header_checks', 'Document-Level Checks')}
+      />
+
+      {/* Item-level checks */}
+      <ConsistencyReportTable
+        rows={itemRows}
+        title={t('customs_clearance.consistency.item_checks', 'Item-Level Checks')}
+      />
     </div>
   )
 }
