@@ -111,6 +111,26 @@ export const consistencyCheckResultSchema = z.object({
 
 export type ConsistencyCheckResult = z.infer<typeof consistencyCheckResultSchema>
 
+// ── Item Matching Types (LLM-based, OPE-98) ──────────────────────────
+
+export const itemMatchGroupSchema = z.object({
+  invoiceItemIndices: z.array(z.number().int().min(0)),
+  packingListItemIndices: z.array(z.number().int().min(0)),
+  billOfLadingItemIndices: z.array(z.number().int().min(0)),
+  confidence: z.enum(['high', 'medium', 'low']),
+  reasoning: z.string(),
+})
+
+export const itemMatchingResultSchema = z.object({
+  matchGroups: z.array(itemMatchGroupSchema),
+  unmatchedInvoiceIndices: z.array(z.number().int().min(0)),
+  unmatchedPackingListIndices: z.array(z.number().int().min(0)),
+  unmatchedBillOfLadingIndices: z.array(z.number().int().min(0)),
+})
+
+export type ItemMatchGroup = z.infer<typeof itemMatchGroupSchema>
+export type ItemMatchingResult = z.infer<typeof itemMatchingResultSchema>
+
 export const consistencyErrorSchema = z.object({
   field: z.string(),
   message: z.string(),
