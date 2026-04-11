@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { makeCrudRoute } from '@open-mercato/shared/lib/crud/factory'
 import type { EntityManager } from '@mikro-orm/postgresql'
 import { ClearanceRequest, ClearanceDocument, ClearanceStatus, DocumentType } from '../../data/entities'
-import type { OcrService } from '@/lib/ocr'
+import type { OcrService } from '../../../../lib/ocr'
 import { emitCustomsClearanceEvent } from '../../events'
 import {
   createClearanceRequestSchema,

@@ -29,8 +29,8 @@
 
 import { z } from 'zod'
 import type { EntityManager } from '@mikro-orm/postgresql'
-import { getRerankingModel } from '@/lib/ai-provider'
-import { generateStructured } from '@/lib/ai/structured-output'
+import { getRerankingModel } from '../../../lib/ai-provider'
+import { generateStructured } from '../../../lib/ai/structured-output'
 import {
   IsztarClient,
   flattenNomenclatureTree,

@@ -11,8 +11,8 @@
  * which provider the host env picks.
  */
 
-import { getEmbeddingConfig, getEmbeddingModel } from '@/lib/ai-provider'
-import { embedTexts } from '@/lib/ai/embeddings'
+import { getEmbeddingConfig, getEmbeddingModel } from '../../../lib/ai-provider'
+import { embedTexts } from '../../../lib/ai/embeddings'
 
 export const EMBEDDING_DIMENSIONS = 768
 export const EMBEDDING_BATCH_SIZE = 96
