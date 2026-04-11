@@ -103,6 +103,56 @@ export class ClearanceDocument {
   deletedAt?: Date | null
 }
 
+/**
+ * Shared HS-code vector index for the ISZTAR4 nomenclature tree.
+ *
+ * NOT tenant-scoped — HS tariff data is public and identical for every tenant,
+ * so a single shared table avoids duplicating ~15k rows per organization.
+ *
+ * The `embedding` column is declared as a raw `vector(768)` DDL type; the
+ * migration hand-adds `CREATE EXTENSION vector` before this table is created.
+ * We don't read or write it through MikroORM — upserts go via raw SQL in the
+ * reindex worker, and the cosine-similarity queries in OPE-68 use raw SQL too.
+ * Declaring it here keeps the migration generator aware of the column.
+ */
+@Entity({ tableName: 'customs_clearance_hs_code_index' })
+export class HsCodeIndexEntry {
+  @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
+  id!: string
+
+  @Property({ type: 'text' })
+  code!: string
+
+  @Index()
+  @Property({ type: 'text' })
+  chapter!: string
+
+  @Index()
+  @Property({ type: 'text' })
+  heading!: string
+
+  @Property({ type: 'text' })
+  description!: string
+
+  @Property({ name: 'path_descriptions', type: 'jsonb' })
+  pathDescriptions!: string[]
+
+  @Property({ type: 'text', default: 'EN' })
+  language: string = 'EN'
+
+  @Property({ type: 'string', columnType: 'vector(768)' })
+  embedding!: string
+
+  @Property({ name: 'embedding_model', type: 'text' })
+  embeddingModel!: string
+
+  @Property({ name: 'source_date', type: 'date' })
+  sourceDate!: string
+
+  @Property({ name: 'indexed_at', type: Date, onCreate: () => new Date() })
+  indexedAt: Date = new Date()
+}
+
 @Entity({ tableName: 'clearance_items' })
 export class ClearanceItem {
   @PrimaryKey({ type: 'uuid', defaultRaw: 'gen_random_uuid()' })
