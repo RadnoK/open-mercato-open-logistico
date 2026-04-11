@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, type APIRequestContext } from '@playwright/test'
 import { getAuthToken, apiRequest } from '@open-mercato/core/helpers/integration/api'
 import { readJsonSafe } from '@open-mercato/core/helpers/integration/generalFixtures'
@@ -41,7 +42,8 @@ interface ClearanceDetail {
 const ENTITY_ID = 'customs_clearance:clearance_request'
 
 /** Resolve the samples directory relative to project root. */
-const SAMPLES_DIR = path.resolve(__dirname, '../../../../.ai/prd/samples/set-1')
+const __fixtures_dirname = path.dirname(fileURLToPath(import.meta.url))
+const SAMPLES_DIR = path.resolve(__fixtures_dirname, '../../../../.ai/prd/samples/set-1')
 
 function readSamplePdf(fileName: string): Buffer {
   const filePath = path.join(SAMPLES_DIR, fileName)
@@ -122,11 +124,11 @@ export async function createClearanceFixture(
     packingListAttachmentId?: string
   },
 ): Promise<string> {
-  const response = await apiRequest(request, 'POST', '/api/clearances', {
+  const response = await apiRequest(request, 'POST', '/api/customs_clearance/clearances', {
     token,
     data: input,
   })
-  expect(response.status(), 'POST /api/clearances should return 200').toBe(200)
+  expect(response.status(), 'POST /api/customs_clearance/clearances should return 201').toBe(201)
   const body = await readJsonSafe<{ id?: string }>(response)
   expect(body?.id).toBeTruthy()
   return body!.id!
@@ -136,26 +138,26 @@ export async function createClearanceWithDocs(
   request: APIRequestContext,
   token: string,
 ) {
-  // Create a placeholder clearance first so we have a recordId for attachments
-  const clearanceId = await createClearanceFixture(request, token, {
-    title: `Integration test clearance ${Date.now()}`,
-  })
+  // Upload attachments first with a temporary record ID.
+  // We need OCR to finish BEFORE creating the clearance, because the
+  // clearance.created event triggers the workflow which immediately
+  // tries to read attachment content.
+  const tempRecordId = crypto.randomUUID()
 
-  const { blId, invId, plId } = await uploadSampleDocuments(request, token, clearanceId)
+  const { blId, invId, plId } = await uploadSampleDocuments(request, token, tempRecordId)
 
   // Wait for OCR to extract text content from the uploaded PDFs
   await pollAttachmentOcrComplete(request, token, [blId, invId, plId])
 
-  // Update the clearance with attachment IDs
-  const updateResponse = await apiRequest(request, 'PUT', `/api/clearances?id=${clearanceId}`, {
-    token,
-    data: {
-      billOfLadingAttachmentId: blId,
-      commercialInvoiceAttachmentId: invId,
-      packingListAttachmentId: plId,
-    },
+  // Now create the clearance with all attachment IDs already linked.
+  // The clearance.created event fires the workflow, which will find
+  // attachments with content ready to classify.
+  const clearanceId = await createClearanceFixture(request, token, {
+    title: `Integration test clearance ${Date.now()}`,
+    billOfLadingAttachmentId: blId,
+    commercialInvoiceAttachmentId: invId,
+    packingListAttachmentId: plId,
   })
-  expect(updateResponse.status(), 'PUT /api/clearances should return 200').toBe(200)
 
   return { clearanceId, blId, invId, plId }
 }
@@ -165,8 +167,8 @@ export async function readClearanceDetail(
   token: string,
   id: string,
 ): Promise<ClearanceDetail> {
-  const response = await apiRequest(request, 'GET', `/api/clearances/${id}`, { token })
-  expect(response.status(), 'GET /api/clearances/:id should return 200').toBe(200)
+  const response = await apiRequest(request, 'GET', `/api/customs_clearance/clearances/${id}`, { token })
+  expect(response.status(), 'GET /api/customs_clearance/clearances/:id should return 200').toBe(200)
   const body = await readJsonSafe<ClearanceDetail>(response)
   expect(body).toBeTruthy()
   return body!
@@ -201,7 +203,7 @@ export async function triggerParse(
   token: string,
   id: string,
 ) {
-  return apiRequest(request, 'POST', `/api/clearances/${id}/parse`, { token })
+  return apiRequest(request, 'POST', `/api/customs_clearance/clearances/${id}/parse`, { token })
 }
 
 export async function triggerComplete(
@@ -209,7 +211,7 @@ export async function triggerComplete(
   token: string,
   id: string,
 ) {
-  return apiRequest(request, 'POST', `/api/clearances/${id}/complete`, { token })
+  return apiRequest(request, 'POST', `/api/customs_clearance/clearances/${id}/complete`, { token })
 }
 
 export async function selectHsCode(
@@ -222,7 +224,7 @@ export async function selectHsCode(
   return apiRequest(
     request,
     'POST',
-    `/api/clearances/${clearanceId}/items/${itemId}/hs-code`,
+    `/api/customs_clearance/clearances/${clearanceId}/items/${itemId}/hs-code`,
     { token, data },
   )
 }
@@ -235,7 +237,7 @@ export async function deleteClearanceIfExists(
   id: string | null,
 ): Promise<void> {
   if (!token || !id) return
-  await apiRequest(request, 'DELETE', `/api/clearances?id=${encodeURIComponent(id)}`, {
+  await apiRequest(request, 'DELETE', `/api/customs_clearance/clearances?id=${encodeURIComponent(id)}`, {
     token,
   }).catch(() => undefined)
 }

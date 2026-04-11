@@ -39,6 +39,7 @@ Thumbs.db
 
 # Testing
 coverage/
+.ai/qa/test-results/
 
 # Logs
 *.log
