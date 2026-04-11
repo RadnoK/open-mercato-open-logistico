@@ -1,21 +1,20 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { documentClassificationSchema, type DocumentClassification } from '../../data/validators'
 import { ClassificationError } from '../document-classifier'
 
 // Mock ai-provider to avoid env var checks
-vi.mock('../../../../lib/ai-provider', () => ({
-  assertChatConfigured: vi.fn(),
-  getClassificationModel: vi.fn(() => 'test/model'),
+jest.mock('../../../../lib/ai-provider', () => ({
+  assertChatConfigured: jest.fn(),
+  getClassificationModel: jest.fn(() => 'test/model'),
 }))
 
 // Mock the `ai` SDK's generateObject
-const mockGenerateObject = vi.fn()
-vi.mock('ai', () => ({
+const mockGenerateObject = jest.fn()
+jest.mock('ai', () => ({
   generateObject: (...args: unknown[]) => mockGenerateObject(...args),
 }))
 
 // Import after mocks are set up
-const { classifyDocument, classifyAndValidateSet } = await import('../document-classifier')
+import { classifyDocument, classifyAndValidateSet } from '../document-classifier'
 
 const BL_CLASSIFICATION: DocumentClassification = { documentType: 'bill_of_lading', confidence: 'high', reasoning: 'Contains B/L number, shipper, consignee' }
 const INV_CLASSIFICATION: DocumentClassification = { documentType: 'commercial_invoice', confidence: 'high', reasoning: 'Contains invoice number, items, totals' }
@@ -98,7 +97,6 @@ describe('classifyAndValidateSet', () => {
   })
 
   it('throws ClassificationError with code missing_type when a type is missing', async () => {
-    // Only 2 attachments: BL and Invoice, no Packing List
     let callIndex = 0
     mockGenerateObject.mockImplementation(() => {
       const classifications = [BL_CLASSIFICATION, INV_CLASSIFICATION]
@@ -110,7 +108,7 @@ describe('classifyAndValidateSet', () => {
         { attachmentId: 'att-1', rawText: 'BL text' },
         { attachmentId: 'att-2', rawText: 'Invoice text' },
       ])
-      expect.fail('Should have thrown')
+      throw new Error('Expected ClassificationError')
     } catch (err) {
       expect(err).toBeInstanceOf(ClassificationError)
       expect((err as ClassificationError).code).toBe('missing_type')
@@ -124,7 +122,6 @@ describe('classifyAndValidateSet', () => {
   it('throws ClassificationError with code duplicate_type when a type appears twice', async () => {
     let callIndex = 0
     mockGenerateObject.mockImplementation(() => {
-      // Two invoices, one BL, one PL
       const classifications = [INV_CLASSIFICATION, INV_CLASSIFICATION, PL_CLASSIFICATION]
       return Promise.resolve({ object: classifications[callIndex++] })
     })
@@ -135,7 +132,7 @@ describe('classifyAndValidateSet', () => {
         { attachmentId: 'att-2', rawText: 'Invoice 2' },
         { attachmentId: 'att-3', rawText: 'PL text' },
       ])
-      expect.fail('Should have thrown')
+      throw new Error('Expected ClassificationError')
     } catch (err) {
       expect(err).toBeInstanceOf(ClassificationError)
       expect((err as ClassificationError).code).toBe('duplicate_type')
@@ -156,7 +153,7 @@ describe('classifyAndValidateSet', () => {
         { attachmentId: 'att-2', rawText: 'Invoice text' },
         { attachmentId: 'att-3', rawText: 'PL text' },
       ])
-      expect.fail('Should have thrown')
+      throw new Error('Expected ClassificationError')
     } catch (err) {
       expect(err).toBeInstanceOf(ClassificationError)
       expect((err as ClassificationError).code).toBe('low_confidence')
@@ -177,7 +174,7 @@ describe('classifyAndValidateSet', () => {
         { attachmentId: 'att-2', rawText: 'Waybill text' },
         { attachmentId: 'att-3', rawText: 'PL text' },
       ])
-      expect.fail('Should have thrown')
+      throw new Error('Expected ClassificationError')
     } catch (err) {
       expect(err).toBeInstanceOf(ClassificationError)
       expect((err as ClassificationError).code).toBe('unknown_type')

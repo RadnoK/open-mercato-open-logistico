@@ -133,7 +133,7 @@ export function getRerankingModel(): LanguageModel {
  * Alias for cross-document item matching (OPE-98).
  */
 export function getMatchingModelId(): string {
-  return process.env.AI_GATEWAY_MATCHING_MODEL || getChatModelId()
+  return process.env.AI_GATEWAY_MATCHING_MODEL || process.env.OPENROUTER_MODEL || DEFAULT_CHAT_MODEL
 }
 
 // ---------------------------------------------------------------------------
