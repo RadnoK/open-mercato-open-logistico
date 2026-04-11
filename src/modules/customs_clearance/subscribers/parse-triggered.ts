@@ -84,7 +84,7 @@ export default async function handler(
 
     if (blData && invData && plData) {
       try {
-        const report = checkConsistency(blData, invData, plData)
+        const report = await checkConsistency(blData, invData, plData)
         clearance.consistencyReport = report
         clearance.status = ClearanceStatus.VERIFIED
       } catch {
