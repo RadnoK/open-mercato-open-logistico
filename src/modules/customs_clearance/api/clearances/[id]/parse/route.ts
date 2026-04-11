@@ -59,7 +59,7 @@ export async function POST(_req: Request, ctx: { params: { id: string } }) {
 
   try {
     const classifyDocuments = container.resolve<(args: { clearanceRequestId: string }) => Promise<void>>(
-      'customsClearance.classifyDocuments',
+      'workflowFunction:customsClearance.classifyDocuments',
     )
     await classifyDocuments({ clearanceRequestId: clearance.id })
   } catch (err) {

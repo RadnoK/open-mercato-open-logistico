@@ -73,11 +73,17 @@ const workflowDefinition = {
   transitions: [
     {
       transitionId: 'start_to_classify', transitionName: 'Begin Document Classification', fromStepId: 'start', toStepId: 'classify_documents', trigger: 'auto', priority: 100,
-      activities: [{
-        activityId: 'classify_docs', activityName: 'Classify Shipping Documents', activityType: 'EXECUTE_FUNCTION', async: true,
-        config: { functionName: 'customsClearance.classifyDocuments', args: { clearanceRequestId: '{{context.clearanceRequestId}}' } },
-        retryPolicy: { maxAttempts: 2, initialIntervalMs: 5000, backoffCoefficient: 2, maxIntervalMs: 30000 },
-      }],
+      activities: [
+        {
+          activityId: 'link_workflow', activityName: 'Link Workflow Instance', activityType: 'EXECUTE_FUNCTION',
+          config: { functionName: 'customsClearance.linkWorkflowInstance', args: { clearanceRequestId: '{{context.clearanceRequestId}}' } },
+        },
+        {
+          activityId: 'classify_docs', activityName: 'Classify Shipping Documents', activityType: 'EXECUTE_FUNCTION', async: true,
+          config: { functionName: 'customsClearance.classifyDocuments', args: { clearanceRequestId: '{{context.clearanceRequestId}}' } },
+          retryPolicy: { maxAttempts: 2, initialIntervalMs: 5000, backoffCoefficient: 2, maxIntervalMs: 30000 },
+        },
+      ],
     },
     { transitionId: 'classify_to_parse', transitionName: 'Classification Complete', fromStepId: 'classify_documents', toStepId: 'parse_documents', trigger: 'auto', priority: 100 },
     {
@@ -98,8 +104,8 @@ const workflowDefinition = {
     {
       transitionId: 'classify_to_end', transitionName: 'Classification Confirmed', fromStepId: 'classify_hs', toStepId: 'end', trigger: 'manual', priority: 100,
       activities: [{
-        activityId: 'emit_clearance_completed', activityName: 'Emit Clearance Completed Event', activityType: 'EMIT_EVENT', async: true,
-        config: { eventType: 'customs_clearance.clearance.completed', payload: { clearanceRequestId: '{{context.clearanceRequestId}}', completedBy: '{{task.completedBy}}', timestamp: '{{now}}' } },
+        activityId: 'complete_clearance', activityName: 'Mark Clearance Completed', activityType: 'EXECUTE_FUNCTION',
+        config: { functionName: 'customsClearance.completeClearance', args: { clearanceRequestId: '{{context.clearanceRequestId}}' } },
       }],
     },
   ],
@@ -109,8 +115,7 @@ const workflowDefinition = {
     eventPattern: 'customs_clearance.clearance.created',
     config: {
       contextMapping: [
-        { targetKey: 'clearanceRequestId', sourceExpression: 'entity.id' },
-        { targetKey: 'title', sourceExpression: 'entity.title' },
+        { targetKey: 'clearanceRequestId', sourceExpression: 'id' },
       ],
       maxConcurrentInstances: 10,
       entityType: 'ClearanceRequest',
@@ -121,9 +126,9 @@ const workflowDefinition = {
 
 export const setup: ModuleSetupConfig = {
   defaultRoleFeatures: {
-    superadmin: ['customs_clearance.*'],
-    admin: ['customs_clearance.*'],
-    employee: ['customs_clearance.view'],
+    superadmin: ['customs_clearance.*', 'workflows.*'],
+    admin: ['customs_clearance.*', 'workflows.*'],
+    employee: ['customs_clearance.view', 'workflows.view'],
   },
 
   seedDefaults: async (ctx) => {
@@ -136,9 +141,11 @@ export const setup: ModuleSetupConfig = {
     })
 
     if (existing) {
+      const existingTriggers = existing.definition?.triggers ?? []
       const needsUpdate =
         existing.definition.steps.length !== workflowDefinition.steps.length ||
-        existing.definition.transitions.length !== workflowDefinition.transitions.length
+        existing.definition.transitions.length !== workflowDefinition.transitions.length ||
+        existingTriggers.length !== workflowDefinition.triggers.length
       if (needsUpdate) {
         existing.definition = workflowDefinition
         await ctx.em.flush()

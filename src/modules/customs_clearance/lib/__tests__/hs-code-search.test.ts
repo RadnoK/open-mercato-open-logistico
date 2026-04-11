@@ -17,7 +17,7 @@ import { IsztarClient } from '../isztar-client'
 // Mock ai-provider to avoid env var checks
 // ---------------------------------------------------------------------------
 
-vi.mock('@/lib/ai-provider', () => ({
+vi.mock('../../../../lib/ai-provider', () => ({
   getRerankingModel: () => ({ client: {}, model: 'test/reranker-model' }),
 }))
 
@@ -26,7 +26,7 @@ vi.mock('@/lib/ai-provider', () => ({
 // ---------------------------------------------------------------------------
 
 const mockGenerateStructured = vi.fn()
-vi.mock('@/lib/ai/structured-output', () => ({
+vi.mock('../../../../lib/ai/structured-output', () => ({
   generateStructured: (...args: unknown[]) => mockGenerateStructured(...args),
 }))
 
