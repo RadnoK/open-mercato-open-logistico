@@ -123,6 +123,9 @@ export default function ClearanceListPage() {
 
   const toolbar = (
     <div className="flex items-center gap-2">
+      <Button variant="outline" onClick={() => router.push('/backend/customs_clearance/clearances/batch')}>
+        {t('customs_clearance.list.actions.batch', 'Batch Upload')}
+      </Button>
       <Button onClick={() => router.push('/backend/customs_clearance/clearances/new')}>
         {t('customs_clearance.list.actions.new', 'New Clearance')}
       </Button>
