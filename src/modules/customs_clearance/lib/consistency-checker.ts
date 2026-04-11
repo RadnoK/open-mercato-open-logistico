@@ -466,14 +466,6 @@ export async function checkConsistency(
     0,
   ))
 
-  // Total packages: B/L vs Commercial Invoice (exact)
-  push(compareNumeric(
-    'Total Packages',
-    'Bill of Lading', billOfLading.totalPackages,
-    'Commercial Invoice', commercialInvoice.totalQuantity,
-    0,
-  ))
-
   // Sender/shipper name: B/L vs Invoice (fuzzy)
   push(compareFuzzyString(
     'Shipper / Seller Name',
