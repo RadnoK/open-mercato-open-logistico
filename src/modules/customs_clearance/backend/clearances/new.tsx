@@ -2,7 +2,6 @@
 import * as React from 'react'
 import { Page, PageHeader, PageBody } from '@open-mercato/ui/backend/Page'
 import { Button } from '@open-mercato/ui/primitives/button'
-import { Input } from '@open-mercato/ui/primitives/input'
 import { Label } from '@open-mercato/ui/primitives/label'
 import { Spinner } from '@open-mercato/ui/primitives/spinner'
 import { flash } from '@open-mercato/ui/backend/FlashMessages'
@@ -119,7 +118,6 @@ function FileDropZone({
 export default function NewClearancePage() {
   const t = useT()
   const router = useRouter()
-  const [title, setTitle] = React.useState('')
   const [slots, setSlots] = React.useState<DocumentSlot[]>(
     DOCUMENT_SLOTS.map((s) => ({ ...s, file: null, uploading: false })),
   )
@@ -175,7 +173,7 @@ export default function NewClearancePage() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            title: title || slots[0].file!.fileName,
+            title: new Date().toISOString().replace('T', ' ').slice(0, 19),
             billOfLadingAttachmentId: slots.find((s) => s.type === 'bill_of_lading')!.file!.attachmentId,
             commercialInvoiceAttachmentId: slots.find((s) => s.type === 'commercial_invoice')!.file!.attachmentId,
             packingListAttachmentId: slots.find((s) => s.type === 'packing_list')!.file!.attachmentId,
@@ -200,19 +198,6 @@ export default function NewClearancePage() {
       <PageHeader title={t('customs_clearance.create.title', 'New Clearance Request')} />
       <PageBody>
         <div className="mx-auto max-w-2xl space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="title">{t('customs_clearance.fields.title', 'Title')}</Label>
-            <Input
-              id="title"
-              placeholder={t('customs_clearance.fields.title_placeholder', 'e.g. B/L SZSY26010596 (optional)')}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t('customs_clearance.create.title_hint', 'Leave empty to use the Bill of Lading filename')}
-            </p>
-          </div>
-
           <div className="space-y-4">
             <Label>{t('customs_clearance.create.documents_label', 'Shipping Documents')}</Label>
             {slots.map((slot) => (
