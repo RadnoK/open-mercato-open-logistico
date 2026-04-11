@@ -1,5 +1,5 @@
 /**
- * Plain-text transcriptions of the sample shipping documents in .ai/prd/.
+ * Plain-text transcriptions of the sample shipping documents in .ai/prd/samples/.
  * Used by AI integration tests (*.ai-test.ts) that call the real LLM.
  */
 
