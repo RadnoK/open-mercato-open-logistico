@@ -1,6 +1,6 @@
 import { generateObject } from 'ai'
 import type { ZodSchema } from 'zod'
-import { getParsingModelId } from '../../../lib/ai-provider'
+import { getParsingModel } from '../../../lib/ai-provider'
 import { DocumentType } from '../data/entities'
 import {
   billOfLadingSchema,
@@ -8,7 +8,9 @@ import {
   packingListSchema,
 } from '../data/validators'
 
-const SYSTEM_PROMPT = `You are a customs document parser. Extract structured data from the provided shipping document text. Be precise with numbers, dates, and identifiers. If a field is not present in the document, omit it.`
+const SYSTEM_PROMPT = `You are a customs document parser. Extract structured data from the provided shipping document text. Be precise with numbers, dates, and identifiers. If a field is not present in the document, omit it.
+
+For each line item, extract all unique identifiers into the "identifiers" array using snake_case type labels. Common types: vin, engine_number, serial_number, chassis_number, imei. Use whatever label best describes the identifier found in the document.`
 
 const schemaByType: Record<DocumentType, ZodSchema> = {
   [DocumentType.BILL_OF_LADING]: billOfLadingSchema,
@@ -35,7 +37,7 @@ export async function parseDocument(
 
   try {
     const result = await generateObject({
-      model: getParsingModelId(),
+      model: getParsingModel(),
       schema,
       system: SYSTEM_PROMPT,
       prompt: `Extract all fields from this ${label} document:\n\n${rawText}`,

@@ -67,7 +67,7 @@ export default async function handler(
         if (docType === DocumentType.COMMERCIAL_INVOICE && data) {
           const invoiceData = data as CommercialInvoiceData
           const now = new Date()
-          for (const item of invoiceData.items ?? []) {
+          for (const item of invoiceData.items) {
             const clearanceItem = em.create(ClearanceItem, {
               clearanceRequestId: clearance.id,
               description: item.description,
@@ -78,8 +78,7 @@ export default async function handler(
               grossWeight: item.grossWeightKg != null ? String(item.grossWeightKg) : null,
               netWeight: item.netWeightKg != null ? String(item.netWeightKg) : null,
               containerNumber: item.containerNumber ?? null,
-              vin: item.vin ?? null,
-              engineNumber: item.engineNumber ?? null,
+              identifiers: item.identifiers ?? null,
               organizationId: clearance.organizationId,
               tenantId: clearance.tenantId,
               createdAt: now,
@@ -106,14 +105,14 @@ export default async function handler(
       return
     }
 
-    // Run consistency check if all 3 document types were parsed
+    // Run consistency check if all 3 documents were parsed successfully
     const blData = extractedByType.get(DocumentType.BILL_OF_LADING) as BillOfLadingData | undefined
     const invData = extractedByType.get(DocumentType.COMMERCIAL_INVOICE) as CommercialInvoiceData | undefined
     const plData = extractedByType.get(DocumentType.PACKING_LIST) as PackingListData | undefined
 
     if (blData && invData && plData) {
       try {
-        const report = checkConsistency(blData, invData, plData)
+        const report = await checkConsistency(blData, invData, plData)
         clearance.consistencyReport = report
         clearance.status = ClearanceStatus.VERIFIED
       } catch {

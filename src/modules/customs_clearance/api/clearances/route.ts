@@ -19,10 +19,11 @@ import {
 
 type ListQuery = z.infer<typeof listClearanceRequestsSchema>
 
-export const { metadata, GET, POST } = makeCrudRoute({
+export const { metadata, GET, POST, DELETE } = makeCrudRoute({
   metadata: {
     GET: { requireAuth: true, requireFeatures: ['customs_clearance.view'] },
     POST: { requireAuth: true, requireFeatures: ['customs_clearance.create'] },
+    DELETE: { requireAuth: true, requireFeatures: ['customs_clearance.delete'] },
   },
   orm: {
     entity: ClearanceRequest,
@@ -66,6 +67,7 @@ export const { metadata, GET, POST } = makeCrudRoute({
     }),
     response: (entity) => ({ id: String(entity.id) }),
   },
+  del: {},
   hooks: {
     afterCreate: async (entity, ctx) => {
       const em = (ctx.container.resolve('em') as EntityManager).fork()

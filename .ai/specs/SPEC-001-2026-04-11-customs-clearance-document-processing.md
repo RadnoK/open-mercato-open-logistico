@@ -144,8 +144,8 @@ class ClearanceItem {
   @Property({ type: 'decimal', nullable: true }) grossWeight: number
   @Property({ type: 'decimal', nullable: true }) netWeight: number
   @Property({ nullable: true }) containerNumber: string
-  @Property({ nullable: true }) vin: string
-  @Property({ nullable: true }) engineNumber: string
+  @Property({ type: 'jsonb', nullable: true })
+  identifiers: { type: string; value: string }[] | null  // e.g. [{type:'vin', value:'...'}, {type:'serial_number', value:'...'}]
   @Property({ type: 'jsonb', nullable: true })
   hsCodeSuggestions: HsCodeSuggestion[]
   @Property({ nullable: true }) selectedHsCode: string
@@ -161,7 +161,14 @@ class ClearanceItem {
 
 #### Zod Schemas for LLM Extraction
 
+Item identifiers are generic — the LLM extracts whatever identifiers it finds (VIN, engine number, serial number, chassis number, IMEI, etc.) as `{type, value}` pairs. This keeps the system goods-type agnostic.
+
 ```typescript
+const itemIdentifierSchema = z.object({
+  type: z.string().min(1),   // free-form: 'vin', 'engine_number', 'serial_number', etc.
+  value: z.string().min(1),
+})
+
 // Bill of Lading extraction schema
 const billOfLadingSchema = z.object({
   blNumber: z.string(),
@@ -184,8 +191,7 @@ const billOfLadingSchema = z.object({
   shippedOnBoardDate: z.string().optional(),
   items: z.array(z.object({
     description: z.string(),
-    vin: z.string().optional(),
-    engineNumber: z.string().optional(),
+    identifiers: z.array(itemIdentifierSchema).optional(),
     quantity: z.number().optional(),
   })).optional(),
 })
@@ -201,8 +207,7 @@ const commercialInvoiceSchema = z.object({
   items: z.array(z.object({
     description: z.string(),
     containerNumber: z.string().optional(),
-    vin: z.string().optional(),
-    engineNumber: z.string().optional(),
+    identifiers: z.array(itemIdentifierSchema).optional(),
     quantity: z.number(),
     unitPrice: z.number(),
     totalAmount: z.number(),
@@ -224,8 +229,7 @@ const packingListSchema = z.object({
   items: z.array(z.object({
     description: z.string(),
     containerNumber: z.string().optional(),
-    vin: z.string().optional(),
-    engineNumber: z.string().optional(),
+    identifiers: z.array(itemIdentifierSchema).optional(),
     quantity: z.number(),
     grossWeightKg: z.number(),
     netWeightKg: z.number().optional(),
@@ -413,7 +417,7 @@ export function checkConsistency(
   ))
 
   // 7. Per-item comparison: Invoice items vs Packing List items
-  // Match by container number + VIN or by position, compare descriptions and weights
+  // Match by shared identifier (any type+value match), then container number, then position
   results.push(...compareLineItems(commercialInvoice.items, packingList.items))
 
   return results

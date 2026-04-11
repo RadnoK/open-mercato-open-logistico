@@ -1,5 +1,5 @@
 import { generateObject } from 'ai'
-import { getClassificationModelId, assertChatConfigured } from '../../../lib/ai-provider'
+import { getClassificationModel, assertChatConfigured } from '../../../lib/ai-provider'
 import { documentClassificationSchema, type DocumentClassification } from '../data/validators'
 
 const SYSTEM_PROMPT = `You are a customs document classifier. Read the text of the uploaded document and decide which shipping document it is: Bill of Lading, Commercial Invoice, or Packing List. If none fit (e.g. it's a waybill, manifest, or unrelated file), return "unknown".
@@ -54,7 +54,7 @@ In addition to classifying the document type, extract a shipment reference that 
 export async function classifyDocument(rawText: string): Promise<DocumentClassification> {
   assertChatConfigured()
   const result = await generateObject({
-    model: getClassificationModelId(),
+    model: getClassificationModel(),
     schema: documentClassificationSchema,
     system: SYSTEM_PROMPT,
     prompt: `Classify this document:\n\n${rawText.slice(0, 4000)}`,

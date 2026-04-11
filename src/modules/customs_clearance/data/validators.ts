@@ -17,31 +17,39 @@ export const documentClassificationSchema = z.object({
 
 export type DocumentClassification = z.infer<typeof documentClassificationSchema>
 
+// ── Item Identifiers ──────────────────────────────────────────────────
+
+export const itemIdentifierSchema = z.object({
+  type: z.string().min(1),
+  value: z.string().min(1),
+})
+
+export type ItemIdentifier = z.infer<typeof itemIdentifierSchema>
+
 // ── LLM Extraction Schemas ─────────────────────────────────────────────
 
 export const billOfLadingSchema = z.object({
-  blNumber: z.string().optional(),
-  shipper: z.object({ name: z.string(), address: z.string().optional() }).optional(),
-  consignee: z.object({ name: z.string(), address: z.string().optional() }).optional(),
+  blNumber: z.string(),
+  shipper: z.object({ name: z.string(), address: z.string().optional() }),
+  consignee: z.object({ name: z.string(), address: z.string().optional() }),
   notifyParty: z.string().optional(),
   vessel: z.string().optional(),
   voyage: z.string().optional(),
-  portOfLoading: z.string().optional(),
-  portOfDischarge: z.string().optional(),
+  portOfLoading: z.string(),
+  portOfDischarge: z.string(),
   containers: z.array(z.object({
     number: z.string(),
     sealNumber: z.string().optional(),
     type: z.string().optional(),
-  })).optional(),
-  goodsDescription: z.string().optional(),
-  totalPackages: z.number().optional(),
-  grossWeightKg: z.number().optional(),
+  })),
+  goodsDescription: z.string(),
+  totalPackages: z.number(),
+  grossWeightKg: z.number(),
   measurementCbm: z.number().optional(),
   shippedOnBoardDate: z.string().optional(),
   items: z.array(z.object({
     description: z.string(),
-    vin: z.string().optional(),
-    engineNumber: z.string().optional(),
+    identifiers: z.array(itemIdentifierSchema).optional(),
     quantity: z.number().optional(),
   })).optional(),
 })
@@ -49,26 +57,25 @@ export const billOfLadingSchema = z.object({
 export type BillOfLadingData = z.infer<typeof billOfLadingSchema>
 
 export const commercialInvoiceSchema = z.object({
-  invoiceNumber: z.string().optional(),
-  invoiceDate: z.string().optional(),
-  seller: z.object({ name: z.string(), address: z.string().optional(), country: z.string().optional() }).optional(),
-  buyer: z.object({ name: z.string(), address: z.string().optional() }).optional(),
+  invoiceNumber: z.string(),
+  invoiceDate: z.string(),
+  seller: z.object({ name: z.string(), address: z.string().optional(), country: z.string().optional() }),
+  buyer: z.object({ name: z.string(), address: z.string().optional() }),
   incoterms: z.string().optional(),
-  currency: z.string().optional(),
+  currency: z.string(),
   items: z.array(z.object({
     description: z.string(),
     containerNumber: z.string().optional(),
-    vin: z.string().optional(),
-    engineNumber: z.string().optional(),
-    quantity: z.number().optional(),
-    unitPrice: z.number().optional(),
-    totalAmount: z.number().optional(),
+    identifiers: z.array(itemIdentifierSchema).optional(),
+    quantity: z.number(),
+    unitPrice: z.number(),
+    totalAmount: z.number(),
     grossWeightKg: z.number().optional(),
     netWeightKg: z.number().optional(),
     hsCode: z.string().optional(),
-  })).optional(),
-  totalQuantity: z.number().optional(),
-  totalAmount: z.number().optional(),
+  })),
+  totalQuantity: z.number(),
+  totalAmount: z.number(),
   totalGrossWeightKg: z.number().optional(),
   totalNetWeightKg: z.number().optional(),
 })
@@ -77,20 +84,19 @@ export type CommercialInvoiceData = z.infer<typeof commercialInvoiceSchema>
 
 export const packingListSchema = z.object({
   packingListNumber: z.string().optional(),
-  seller: z.object({ name: z.string(), address: z.string().optional() }).optional(),
-  buyer: z.object({ name: z.string(), address: z.string().optional() }).optional(),
+  seller: z.object({ name: z.string(), address: z.string().optional() }),
+  buyer: z.object({ name: z.string(), address: z.string().optional() }),
   items: z.array(z.object({
     description: z.string(),
     containerNumber: z.string().optional(),
-    vin: z.string().optional(),
-    engineNumber: z.string().optional(),
-    quantity: z.number().optional(),
-    grossWeightKg: z.number().optional(),
+    identifiers: z.array(itemIdentifierSchema).optional(),
+    quantity: z.number(),
+    grossWeightKg: z.number(),
     netWeightKg: z.number().optional(),
     measurementCbm: z.number().optional(),
-  })).optional(),
-  totalQuantity: z.number().optional(),
-  totalGrossWeightKg: z.number().optional(),
+  })),
+  totalQuantity: z.number(),
+  totalGrossWeightKg: z.number(),
   totalNetWeightKg: z.number().optional(),
   totalMeasurementCbm: z.number().optional(),
 })
@@ -111,6 +117,26 @@ export const consistencyCheckResultSchema = z.object({
 })
 
 export type ConsistencyCheckResult = z.infer<typeof consistencyCheckResultSchema>
+
+// ── Item Matching Types (LLM-based, OPE-98) ──────────────────────────
+
+export const itemMatchGroupSchema = z.object({
+  invoiceItemIndices: z.array(z.number().int().min(0)),
+  packingListItemIndices: z.array(z.number().int().min(0)),
+  billOfLadingItemIndices: z.array(z.number().int().min(0)),
+  confidence: z.enum(['high', 'medium', 'low']),
+  reasoning: z.string(),
+})
+
+export const itemMatchingResultSchema = z.object({
+  matchGroups: z.array(itemMatchGroupSchema),
+  unmatchedInvoiceIndices: z.array(z.number().int().min(0)),
+  unmatchedPackingListIndices: z.array(z.number().int().min(0)),
+  unmatchedBillOfLadingIndices: z.array(z.number().int().min(0)),
+})
+
+export type ItemMatchGroup = z.infer<typeof itemMatchGroupSchema>
+export type ItemMatchingResult = z.infer<typeof itemMatchingResultSchema>
 
 export const consistencyErrorSchema = z.object({
   field: z.string(),
@@ -214,8 +240,7 @@ export const createClearanceItemSchema = z.object({
   grossWeight: z.number().nullable().optional(),
   netWeight: z.number().nullable().optional(),
   containerNumber: z.string().max(50).nullable().optional(),
-  vin: z.string().max(50).nullable().optional(),
-  engineNumber: z.string().max(100).nullable().optional(),
+  identifiers: z.array(itemIdentifierSchema).nullable().optional(),
 })
 
 export type CreateClearanceItemInput = z.infer<typeof createClearanceItemSchema>
@@ -230,8 +255,7 @@ export const updateClearanceItemSchema = z.object({
   grossWeight: z.number().nullable().optional(),
   netWeight: z.number().nullable().optional(),
   containerNumber: z.string().max(50).nullable().optional(),
-  vin: z.string().max(50).nullable().optional(),
-  engineNumber: z.string().max(100).nullable().optional(),
+  identifiers: z.array(itemIdentifierSchema).nullable().optional(),
   selectedHsCode: z.string().max(20).nullable().optional(),
   selectedHsDescription: z.string().nullable().optional(),
   selectedHsMeasures: z.unknown().nullable().optional(),

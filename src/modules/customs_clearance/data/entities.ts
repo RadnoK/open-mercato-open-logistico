@@ -198,11 +198,8 @@ export class ClearanceItem {
   @Property({ name: 'container_number', type: 'varchar', length: 50, nullable: true })
   containerNumber?: string | null
 
-  @Property({ type: 'varchar', length: 50, nullable: true })
-  vin?: string | null
-
-  @Property({ name: 'engine_number', type: 'varchar', length: 100, nullable: true })
-  engineNumber?: string | null
+  @Property({ type: 'jsonb', nullable: true })
+  identifiers?: { type: string; value: string }[] | null
 
   @Property({ name: 'hs_code_suggestions', type: 'jsonb', nullable: true })
   hsCodeSuggestions?: unknown | null

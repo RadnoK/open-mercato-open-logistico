@@ -14,56 +14,53 @@ describe('ai-provider: chat layer', () => {
     jest.resetModules()
   })
 
-  it('assertChatConfigured throws when neither AI_GATEWAY_API_KEY nor VERCEL_OIDC_TOKEN is set', async () => {
-    delete process.env.AI_GATEWAY_API_KEY
-    delete process.env.VERCEL_OIDC_TOKEN
+  it('assertChatConfigured throws when OPENROUTER_API_KEY is not set', async () => {
+    delete process.env.OPENROUTER_API_KEY
     const { assertChatConfigured } = await import('../ai-provider')
-    expect(() => assertChatConfigured()).toThrow(/AI Gateway is not configured/)
+    expect(() => assertChatConfigured()).toThrow(/OPENROUTER_API_KEY/)
   })
 
-  it('assertChatConfigured is a no-op when AI_GATEWAY_API_KEY is set', async () => {
-    process.env.AI_GATEWAY_API_KEY = 'test-gateway-key'
-    delete process.env.VERCEL_OIDC_TOKEN
+  it('assertChatConfigured is a no-op when OPENROUTER_API_KEY is set', async () => {
+    process.env.OPENROUTER_API_KEY = 'sk-or-test'
     const { assertChatConfigured } = await import('../ai-provider')
     expect(() => assertChatConfigured()).not.toThrow()
   })
 
-  it('assertChatConfigured is a no-op when VERCEL_OIDC_TOKEN is set (OIDC path)', async () => {
-    delete process.env.AI_GATEWAY_API_KEY
-    process.env.VERCEL_OIDC_TOKEN = 'oidc-token'
-    const { assertChatConfigured } = await import('../ai-provider')
-    expect(() => assertChatConfigured()).not.toThrow()
+  it('getChatModel defaults to openai/gpt-4.1', async () => {
+    process.env.OPENROUTER_API_KEY = 'sk-or-test'
+    delete process.env.OPENROUTER_MODEL
+    const { getChatModel } = await import('../ai-provider')
+    const model = getChatModel()
+    expect(model.modelId).toBe('openai/gpt-4.1')
   })
 
-  it('getChatModelId defaults to openai/gpt-5.4', async () => {
-    delete process.env.AI_GATEWAY_MODEL
-    const { getChatModelId } = await import('../ai-provider')
-    expect(getChatModelId()).toBe('openai/gpt-5.4')
+  it('getChatModel honours OPENROUTER_MODEL override', async () => {
+    process.env.OPENROUTER_API_KEY = 'sk-or-test'
+    process.env.OPENROUTER_MODEL = 'anthropic/claude-sonnet-4.6'
+    const { getChatModel } = await import('../ai-provider')
+    const model = getChatModel()
+    expect(model.modelId).toBe('anthropic/claude-sonnet-4.6')
   })
 
-  it('getChatModelId honours AI_GATEWAY_MODEL override', async () => {
-    process.env.AI_GATEWAY_MODEL = 'anthropic/claude-sonnet-4.6'
-    const { getChatModelId } = await import('../ai-provider')
-    expect(getChatModelId()).toBe('anthropic/claude-sonnet-4.6')
-  })
-
-  it('getClassificationModelId / getParsingModelId / getRerankingModelId default to the main model', async () => {
-    delete process.env.AI_GATEWAY_MODEL
-    delete process.env.AI_GATEWAY_CLASSIFICATION_MODEL
-    delete process.env.AI_GATEWAY_PARSING_MODEL
-    delete process.env.AI_GATEWAY_RERANKING_MODEL
+  it('getClassificationModel / getParsingModel / getRerankingModel default to the main model', async () => {
+    process.env.OPENROUTER_API_KEY = 'sk-or-test'
+    delete process.env.OPENROUTER_MODEL
+    delete process.env.OPENROUTER_CLASSIFICATION_MODEL
+    delete process.env.OPENROUTER_PARSING_MODEL
+    delete process.env.OPENROUTER_RERANKING_MODEL
     const mod = await import('../ai-provider')
-    expect(mod.getClassificationModelId()).toBe('openai/gpt-5.4')
-    expect(mod.getParsingModelId()).toBe('openai/gpt-5.4')
-    expect(mod.getRerankingModelId()).toBe('openai/gpt-5.4')
+    expect(mod.getClassificationModel().modelId).toBe('openai/gpt-4.1')
+    expect(mod.getParsingModel().modelId).toBe('openai/gpt-4.1')
+    expect(mod.getRerankingModel().modelId).toBe('openai/gpt-4.1')
   })
 
-  it('getClassificationModelId honours its own override independently', async () => {
-    process.env.AI_GATEWAY_MODEL = 'openai/gpt-5.4'
-    process.env.AI_GATEWAY_CLASSIFICATION_MODEL = 'openai/gpt-5.4-mini'
-    const { getClassificationModelId, getParsingModelId } = await import('../ai-provider')
-    expect(getClassificationModelId()).toBe('openai/gpt-5.4-mini')
-    expect(getParsingModelId()).toBe('openai/gpt-5.4') // untouched
+  it('getClassificationModel honours its own override independently', async () => {
+    process.env.OPENROUTER_API_KEY = 'sk-or-test'
+    process.env.OPENROUTER_MODEL = 'openai/gpt-4.1'
+    process.env.OPENROUTER_CLASSIFICATION_MODEL = 'openai/gpt-4.1-mini'
+    const { getClassificationModel, getParsingModel } = await import('../ai-provider')
+    expect(getClassificationModel().modelId).toBe('openai/gpt-4.1-mini')
+    expect(getParsingModel().modelId).toBe('openai/gpt-4.1') // untouched
   })
 })
 
@@ -116,9 +113,6 @@ describe('ai-provider: embedding layer', () => {
     const model = getEmbeddingModel()
     expect(model).toBeDefined()
     expect(typeof model).toBe('object')
-    // The AI SDK embedding model exposes a `modelId` and `specificationVersion`
-    // surface — assert we got something that looks like one without calling it
-    // (would need a real HTTP round-trip).
-    expect((model as { modelId?: string }).modelId).toBe('text-embedding-3-small')
+    expect(model.modelId).toBe('text-embedding-3-small')
   })
 })

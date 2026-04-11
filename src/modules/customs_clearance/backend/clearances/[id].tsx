@@ -10,7 +10,7 @@ import { apiCall } from '@open-mercato/ui/backend/utils/apiCall'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
 import { useRouter } from 'next/navigation'
 import { cn } from '@open-mercato/shared/lib/utils'
-import { FileText, CheckCircle, XCircle, AlertTriangle, Search, ChevronDown } from 'lucide-react'
+import { FileText, CheckCircle, XCircle, AlertTriangle, Search, ChevronDown, Trash2 } from 'lucide-react'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -546,6 +546,21 @@ export default function ClearanceDetailPage({ params }: { params: { id: string }
     await loadData()
   }
 
+  const handleDelete = async () => {
+    if (!window.confirm(t('customs_clearance.delete.confirm', 'Are you sure you want to delete this clearance request?'))) return
+    const res = await apiCall<{ error?: string }>(
+      `/api/customs_clearance/clearances?id=${params.id}`,
+      { method: 'DELETE' },
+      { fallback: null },
+    )
+    if (!res.ok) {
+      flash(res.result?.error || t('customs_clearance.delete.error', 'Failed to delete'), 'error')
+      return
+    }
+    flash(t('customs_clearance.delete.success', 'Clearance deleted'), 'success')
+    router.push('/backend/customs_clearance')
+  }
+
   if (loading) {
     return (
       <Page>
@@ -579,6 +594,10 @@ export default function ClearanceDetailPage({ params }: { params: { id: string }
                 {t('customs_clearance.actions.parse', 'Parse Documents')}
               </Button>
             )}
+            <Button type="button" variant="destructive" size="sm" onClick={handleDelete}>
+              <Trash2 className="size-4" />
+              {t('customs_clearance.actions.delete', 'Delete')}
+            </Button>
             <Button type="button" variant="outline" onClick={() => router.push('/backend/customs_clearance')}>
               {t('customs_clearance.actions.back', 'Back to list')}
             </Button>

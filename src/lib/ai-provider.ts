@@ -8,28 +8,23 @@
  * ┌────────────────┬─────────────────────────────────────────────────────────┐
  * │ Layer          │ Mechanism                                                │
  * ├────────────────┼─────────────────────────────────────────────────────────┤
- * │ Chat           │ Vercel AI Gateway (plain 'provider/model' strings)       │
+ * │ Chat           │ @ai-sdk/openai via OpenRouter (OpenAI-compatible)        │
  * │ Embeddings     │ @ai-sdk/openai with a custom baseURL (OpenAI-compatible) │
  * └────────────────┴─────────────────────────────────────────────────────────┘
  *
- * AI Gateway routes chat requests across providers with failover, cost
- * tracking, and audit logging. AI Gateway does NOT support embeddings at the
- * time of writing (see Vercel docs: "For embeddings, use a direct provider
- * SDK"), so the embedding layer is wired separately through an
- * OpenAI-compatible endpoint — any provider exposing that surface works
- * (OpenAI, Google `v1beta/openai`, Voyage, Mistral, a local embedder, ...).
+ * OpenRouter provides a single API key to access models from multiple
+ * providers (OpenAI, Anthropic, Google, etc.) via an OpenAI-compatible
+ * endpoint. Model IDs use the `provider/model` format.
  *
  * Environment variables
  * ---------------------
- * Chat (AI Gateway):
- *   AI_GATEWAY_API_KEY   Static gateway key. Used for local dev and CI where
- *                        there is no Vercel OIDC token. Preferred for prod
- *                        is `VERCEL_OIDC_TOKEN` provisioned by `vercel env
- *                        pull` — auto-refreshed, no manual rotation. The AI
- *                        SDK resolves `AI_GATEWAY_API_KEY` first, then falls
- *                        back to `VERCEL_OIDC_TOKEN`, so setting both works.
- *   AI_GATEWAY_MODEL     Optional override, e.g. 'anthropic/claude-sonnet-4.6'.
- *                        Default: 'openai/gpt-5.4'.
+ * Chat (OpenRouter):
+ *   OPENROUTER_API_KEY             Required. Your OpenRouter API key.
+ *   OPENROUTER_MODEL               Optional override, e.g. 'anthropic/claude-sonnet-4.6'.
+ *                                   Default: 'openai/gpt-4.1'.
+ *   OPENROUTER_CLASSIFICATION_MODEL  Optional. Separate model for document classification.
+ *   OPENROUTER_PARSING_MODEL         Optional. Separate model for document parsing.
+ *   OPENROUTER_RERANKING_MODEL       Optional. Separate model for HS code re-ranking.
  *
  * Embeddings (OpenAI-compatible endpoint):
  *   EMBEDDING_BASE_URL   Required. E.g.
@@ -39,77 +34,120 @@
  *                          - 'https://api.mistral.ai/v1' (Mistral)
  *   EMBEDDING_API_KEY    Required. Provider-specific API key.
  *   EMBEDDING_MODEL      Optional override. Default: 'text-embedding-3-small'.
- *
- * The codebase never imports `@ai-sdk/google`, `@ai-sdk/anthropic`, or any
- * other provider-specific package. All provider choices live in env vars.
  */
 
 import { createOpenAI } from '@ai-sdk/openai'
+import type { LanguageModel } from 'ai'
 
 type EmbeddingModel = ReturnType<ReturnType<typeof createOpenAI>['textEmbeddingModel']>
 
 // ---------------------------------------------------------------------------
-// Chat layer — Vercel AI Gateway
+// Chat layer — OpenRouter
 // ---------------------------------------------------------------------------
 
-const DEFAULT_CHAT_MODEL = 'openai/gpt-5.4'
-const LOCAL_OPENAI_MODEL = 'gpt-4o-mini'
+const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
+const DEFAULT_OPENROUTER_MODEL = 'openai/gpt-4.1'
+const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini'
 
 /**
- * Returns true when running locally with a direct OpenAI key (no AI Gateway).
+ * Returns true when running locally with a direct OpenAI key (no OpenRouter).
  */
 function useDirectOpenAI(): boolean {
-  return !process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN && !!process.env.OPENAI_API_KEY
+  return !process.env.OPENROUTER_API_KEY && !!process.env.OPENAI_API_KEY
+}
+
+/**
+ * Lazily creates the AI provider (OpenRouter or direct OpenAI).
+ */
+function getProvider() {
+  if (useDirectOpenAI()) {
+    return createOpenAI({ apiKey: process.env.OPENAI_API_KEY! })
+  }
+  const apiKey = process.env.OPENROUTER_API_KEY
+  if (!apiKey) {
+    throw new Error(
+      'No AI provider configured. Set OPENROUTER_API_KEY or OPENAI_API_KEY.',
+    )
+  }
+  return createOpenAI({ baseURL: OPENROUTER_BASE_URL, apiKey })
+}
+
+function getDefaultModel(): string {
+  return useDirectOpenAI() ? DEFAULT_OPENAI_MODEL : DEFAULT_OPENROUTER_MODEL
 }
 
 /**
  * Fails early when no AI provider is configured.
  */
 export function assertChatConfigured(): void {
-  if (!process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN && !process.env.OPENAI_API_KEY) {
+  if (!process.env.OPENROUTER_API_KEY && !process.env.OPENAI_API_KEY) {
     throw new Error(
-      'AI is not configured. Set AI_GATEWAY_API_KEY, OPENAI_API_KEY, or ' +
-        'run on Vercel where VERCEL_OIDC_TOKEN is provisioned automatically.',
+      'No AI provider configured. Set OPENROUTER_API_KEY or OPENAI_API_KEY.',
     )
   }
 }
 
 /**
- * Returns the configured chat model for `generateText`/`streamText`/`generateObject`.
+ * Returns the configured chat model for `generateText`/`streamText`.
  *
- * When running locally with OPENAI_API_KEY (no AI Gateway), returns a direct
- * @ai-sdk/openai model instance. Otherwise returns a gateway string.
+ * Usage:
+ *
+ *   import { generateText } from 'ai'
+ *   import { getChatModel } from '@/lib/ai-provider'
+ *
+ *   const result = await generateText({
+ *     model: getChatModel(),
+ *     prompt: '...',
+ *   })
  */
-export function getChatModelId(): any {
-  if (useDirectOpenAI()) {
-    const { openai } = require('@ai-sdk/openai')
-    return openai(process.env.AI_GATEWAY_MODEL || LOCAL_OPENAI_MODEL)
-  }
-  return process.env.AI_GATEWAY_MODEL || DEFAULT_CHAT_MODEL
+export function getChatModel(): LanguageModel {
+  const modelId = process.env.OPENROUTER_MODEL || getDefaultModel()
+  return getProvider()(modelId)
 }
 
-export function getClassificationModelId(): any {
-  if (useDirectOpenAI()) {
-    const { openai } = require('@ai-sdk/openai')
-    return openai(process.env.AI_GATEWAY_CLASSIFICATION_MODEL || LOCAL_OPENAI_MODEL)
-  }
-  return process.env.AI_GATEWAY_CLASSIFICATION_MODEL || getChatModelId()
+/**
+ * Model for document-type classification (B/L vs Invoice vs Packing List).
+ * Falls back to the main chat model when no override is set.
+ */
+export function getClassificationModel(): LanguageModel {
+  const modelId =
+    process.env.OPENROUTER_CLASSIFICATION_MODEL ||
+    process.env.OPENROUTER_MODEL ||
+    getDefaultModel()
+  return getProvider()(modelId)
 }
 
-export function getParsingModelId(): any {
-  if (useDirectOpenAI()) {
-    const { openai } = require('@ai-sdk/openai')
-    return openai(process.env.AI_GATEWAY_PARSING_MODEL || LOCAL_OPENAI_MODEL)
-  }
-  return process.env.AI_GATEWAY_PARSING_MODEL || getChatModelId()
+/**
+ * Model for structured document extraction (B/L, Invoice, Packing List).
+ */
+export function getParsingModel(): LanguageModel {
+  const modelId =
+    process.env.OPENROUTER_PARSING_MODEL ||
+    process.env.OPENROUTER_MODEL ||
+    getDefaultModel()
+  return getProvider()(modelId)
 }
 
-export function getRerankingModelId(): any {
-  if (useDirectOpenAI()) {
-    const { openai } = require('@ai-sdk/openai')
-    return openai(process.env.AI_GATEWAY_RERANKING_MODEL || LOCAL_OPENAI_MODEL)
-  }
-  return process.env.AI_GATEWAY_RERANKING_MODEL || getChatModelId()
+/**
+ * Model for HS code candidate re-ranking.
+ */
+export function getRerankingModel(): LanguageModel {
+  const modelId =
+    process.env.OPENROUTER_RERANKING_MODEL ||
+    process.env.OPENROUTER_MODEL ||
+    getDefaultModel()
+  return getProvider()(modelId)
+}
+
+/**
+ * Alias for cross-document item matching (OPE-98).
+ */
+export function getMatchingModel(): LanguageModel {
+  const modelId =
+    process.env.OPENROUTER_MATCHING_MODEL ||
+    process.env.OPENROUTER_MODEL ||
+    getDefaultModel()
+  return getProvider()(modelId)
 }
 
 // ---------------------------------------------------------------------------
