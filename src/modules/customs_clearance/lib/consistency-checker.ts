@@ -1,5 +1,5 @@
 import { generateObject } from 'ai'
-import { getMatchingModelId } from '../../../lib/ai-provider'
+import { getMatchingModel } from '../../../lib/ai-provider'
 import type {
   BillOfLadingData,
   CommercialInvoiceData,
@@ -166,7 +166,7 @@ async function matchItemsWithLLM(
   }
 
   const result = await generateObject({
-    model: getMatchingModelId(),
+    model: getMatchingModel(),
     schema: itemMatchingResultSchema,
     system: MATCHING_SYSTEM_PROMPT,
     prompt: sections.join('\n'),

@@ -130,10 +130,11 @@ export function getRerankingModel(): LanguageModel {
 }
 
 /**
- * Alias for cross-document item matching (OPE-98).
+ * Model for cross-document item matching (OPE-98).
  */
-export function getMatchingModelId(): string {
-  return process.env.AI_GATEWAY_MATCHING_MODEL || process.env.OPENROUTER_MODEL || DEFAULT_CHAT_MODEL
+export function getMatchingModel(): LanguageModel {
+  const modelId = process.env.AI_GATEWAY_MATCHING_MODEL || process.env.OPENROUTER_MODEL || DEFAULT_CHAT_MODEL
+  return getOpenRouterProvider()(modelId)
 }
 
 // ---------------------------------------------------------------------------
