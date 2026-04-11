@@ -173,6 +173,40 @@ describe('checkConsistency — real AI (end-to-end)', () => {
     expect(packageCheck?.status).toBe('match')
   }, 120_000)
 
+  it('Set 8 — Auto brake parts: forwarder-on-BL vs manufacturer-on-invoice', async () => {
+    const { bl, inv, pl } = await parseDocumentSet(
+      BILL_OF_LADING_SAMPLES[4].text,
+      COMMERCIAL_INVOICE_SAMPLES[7].text,
+      PACKING_LIST_SAMPLES[6].text,
+    )
+
+    const results = await checkConsistency(bl, inv, pl)
+    expect(results.length).toBeGreaterThan(0)
+
+    // Gross weight should match across docs (3605 kg)
+    const grossWeightBLvsPL = results.find(
+      (r) => r.field === 'Total Gross Weight (kg)' && r.source1 === 'Bill of Lading' && r.source2 === 'Packing List',
+    )
+    expect(grossWeightBLvsPL?.status).toBe('match')
+  }, 120_000)
+
+  it('Set 9 — Rubber parts: forwarder-on-BL vs manufacturer-on-invoice', async () => {
+    const { bl, inv, pl } = await parseDocumentSet(
+      BILL_OF_LADING_SAMPLES[5].text,
+      COMMERCIAL_INVOICE_SAMPLES[8].text,
+      PACKING_LIST_SAMPLES[7].text,
+    )
+
+    const results = await checkConsistency(bl, inv, pl)
+    expect(results.length).toBeGreaterThan(0)
+
+    // Gross weight should match across docs (271 kg)
+    const grossWeightBLvsPL = results.find(
+      (r) => r.field === 'Total Gross Weight (kg)' && r.source1 === 'Bill of Lading' && r.source2 === 'Packing List',
+    )
+    expect(grossWeightBLvsPL?.status).toBe('match')
+  }, 120_000)
+
   it('result schema: every result has required fields', async () => {
     const { bl, inv, pl } = await parseDocumentSet(
       BILL_OF_LADING_SAMPLES[0].text,
