@@ -99,6 +99,15 @@ function compareFuzzyString(
   }
 }
 
+// ── Identifier formatting helpers ─────────────────────────────────────
+
+type Identifier = { type: string; value: string }
+
+function formatIdentifiers(identifiers?: Identifier[] | null): string {
+  if (!identifiers?.length) return ''
+  return identifiers.map((id) => `${id.type}: ${id.value}`).join(' | ')
+}
+
 // ── LLM Item Matching ──────────────────────────────────────────────────
 
 type InvoiceItem = CommercialInvoiceData['items'][number]
@@ -107,14 +116,14 @@ type BLItem = NonNullable<BillOfLadingData['items']>[number]
 
 const MATCHING_SYSTEM_PROMPT = `You are matching line items across customs shipping documents: a Commercial Invoice, a Packing List, and optionally a Bill of Lading. The same goods appear on all documents but may be described differently, in a different order, or at a different granularity (e.g., one invoice line for 24 items may correspond to three packing list lines of 8 items each, split by container).
 
-Match items using all available signals: VIN, engine number, container number, description, quantity, and weight. Exact identifiers (VIN, engine number) are the strongest signals. Group items that refer to the same physical goods. Return zero-based indices for each document's item array.
+Match items using all available signals: identifiers (VIN, engine number, serial number, etc.), container number, description, quantity, and weight. Exact identifiers are the strongest signals. Group items that refer to the same physical goods. Return zero-based indices for each document's item array.
 
 If the Bill of Lading has no items, its index arrays should be empty in every match group.`
 
 function formatInvoiceItem(item: InvoiceItem, i: number): string {
   const parts = [`[${i}] "${item.description}"`]
-  if (item.vin) parts.push(`VIN: ${item.vin}`)
-  if (item.engineNumber) parts.push(`Engine: ${item.engineNumber}`)
+  const ids = formatIdentifiers(item.identifiers)
+  if (ids) parts.push(ids)
   if (item.containerNumber) parts.push(`Container: ${item.containerNumber}`)
   parts.push(`Qty: ${item.quantity}`)
   if (item.grossWeightKg != null) parts.push(`GW: ${item.grossWeightKg} kg`)
@@ -123,8 +132,8 @@ function formatInvoiceItem(item: InvoiceItem, i: number): string {
 
 function formatPackingItem(item: PackingItem, i: number): string {
   const parts = [`[${i}] "${item.description}"`]
-  if (item.vin) parts.push(`VIN: ${item.vin}`)
-  if (item.engineNumber) parts.push(`Engine: ${item.engineNumber}`)
+  const ids = formatIdentifiers(item.identifiers)
+  if (ids) parts.push(ids)
   if (item.containerNumber) parts.push(`Container: ${item.containerNumber}`)
   parts.push(`Qty: ${item.quantity}`)
   parts.push(`GW: ${item.grossWeightKg} kg`)
@@ -133,8 +142,8 @@ function formatPackingItem(item: PackingItem, i: number): string {
 
 function formatBLItem(item: BLItem, i: number): string {
   const parts = [`[${i}] "${item.description}"`]
-  if (item.vin) parts.push(`VIN: ${item.vin}`)
-  if (item.engineNumber) parts.push(`Engine: ${item.engineNumber}`)
+  const ids = formatIdentifiers(item.identifiers)
+  if (ids) parts.push(ids)
   if (item.quantity != null) parts.push(`Qty: ${item.quantity}`)
   return parts.join(' | ')
 }
@@ -208,9 +217,20 @@ function validateMatchingResult(
 }
 
 /**
- * Fallback: wraps the old deterministic VIN/container/position logic into
+ * Fallback: wraps deterministic identifier/container/position logic into
  * ItemMatchingResult format so downstream code works identically.
  */
+function findSharedIdentifier(
+  a: Identifier[] | undefined | null,
+  b: Identifier[] | undefined | null,
+): Identifier | null {
+  if (!a?.length || !b?.length) return null
+  for (const id of a) {
+    if (b.some((t) => t.type === id.type && t.value === id.value)) return id
+  }
+  return null
+}
+
 function matchItemsFallback(
   invoiceItems: InvoiceItem[],
   packingItems: PackingItem[],
@@ -224,8 +244,8 @@ function matchItemsFallback(
 
     let plIdx = packingItems.findIndex((p, j) =>
       !usedPacking.has(j) && (
-        (inv.vin && p.vin && inv.vin === p.vin) ||
-        (inv.containerNumber && p.containerNumber && inv.containerNumber === p.containerNumber && !inv.vin)
+        findSharedIdentifier(inv.identifiers, p.identifiers) != null ||
+        (inv.containerNumber && p.containerNumber && inv.containerNumber === p.containerNumber && !inv.identifiers?.length)
       ),
     )
 
@@ -343,10 +363,13 @@ function buildGroupLabel(
   invoiceItems: InvoiceItem[],
   _packingItems: PackingItem[],
 ): string {
-  // Prefer VIN if available on the invoice side
+  // Prefer first identifier if available on the invoice side
   if (group.invoiceItemIndices.length === 1) {
     const inv = invoiceItems[group.invoiceItemIndices[0]]
-    if (inv.vin) return `Item VIN:${inv.vin}`
+    if (inv.identifiers?.length) {
+      const id = inv.identifiers[0]
+      return `Item ${id.type}:${id.value}`
+    }
   }
 
   // Describe the group by invoice indices
