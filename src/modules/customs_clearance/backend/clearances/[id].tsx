@@ -283,7 +283,9 @@ function ConsistencyTab({ report }: { report: ConsistencyCheckResult[] | null })
     'Total Net Weight (kg)',
     'Total Packages',
     'Shipper / Seller Name',
+    'Shipper / Seller Address',
     'Consignee / Buyer Name',
+    'Consignee / Buyer Address',
   ])
   const headerRows = report.filter((r) => headerFields.has(r.field))
   const itemRows = report.filter((r) => !headerFields.has(r.field))
