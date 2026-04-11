@@ -1,15 +1,16 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { documentClassificationSchema, type DocumentClassification } from '../../data/validators'
 import { ClassificationError } from '../document-classifier'
 
 // Mock ai-provider to avoid env var checks
-jest.mock('../../../../lib/ai-provider', () => ({
-  assertChatConfigured: jest.fn(),
-  getClassificationModel: jest.fn(() => 'test/model'),
+vi.mock('../../../../lib/ai-provider', () => ({
+  assertChatConfigured: vi.fn(),
+  getClassificationModel: vi.fn(() => 'test/model'),
 }))
 
 // Mock the `ai` SDK's generateObject
-const mockGenerateObject = jest.fn()
-jest.mock('ai', () => ({
+const mockGenerateObject = vi.fn()
+vi.mock('ai', () => ({
   generateObject: (...args: unknown[]) => mockGenerateObject(...args),
 }))
 
