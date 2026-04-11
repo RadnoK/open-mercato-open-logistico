@@ -10,7 +10,7 @@ import { apiCall } from '@open-mercato/ui/backend/utils/apiCall'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
 import { useRouter } from 'next/navigation'
 import { cn } from '@open-mercato/shared/lib/utils'
-import { FileText, CheckCircle, XCircle, AlertTriangle, Search, ChevronDown, Trash2 } from 'lucide-react'
+import { FileText, CheckCircle, XCircle, AlertTriangle, Search, ChevronDown, Trash2, RefreshCw } from 'lucide-react'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -684,6 +684,12 @@ export default function ClearanceDetailPage({ params }: { params: { id: string }
               <Button type="button" disabled={parsing} onClick={handleParse}>
                 {parsing && <Spinner />}
                 {t('customs_clearance.actions.parse', 'Parse Documents')}
+              </Button>
+            )}
+            {(data.status === 'failed' || data.status === 'parsed') && (
+              <Button type="button" variant="outline" disabled={parsing} onClick={handleParse}>
+                {parsing ? <Spinner /> : <RefreshCw className="size-4" />}
+                {t('customs_clearance.actions.retry_parse', 'Retry Parsing')}
               </Button>
             )}
             <Button type="button" variant="destructive" size="sm" onClick={handleDelete}>

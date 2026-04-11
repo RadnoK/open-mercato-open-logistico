@@ -41,9 +41,9 @@ export async function POST(_req: Request, ctx: { params: { id: string } }) {
     })
   }
 
-  if (clearance.status !== ClearanceStatus.DRAFT) {
+  if (clearance.status !== ClearanceStatus.DRAFT && clearance.status !== ClearanceStatus.FAILED && clearance.status !== ClearanceStatus.PARSED) {
     return new Response(
-      JSON.stringify({ error: 'Only draft clearances can be parsed' }),
+      JSON.stringify({ error: 'Only draft, failed, or parsed clearances can be re-parsed' }),
       { status: 422, headers: { 'content-type': 'application/json' } },
     )
   }
@@ -51,6 +51,11 @@ export async function POST(_req: Request, ctx: { params: { id: string } }) {
   // Clean up any previous parse attempts (idempotency)
   await em.nativeDelete(ClearanceDocument, { clearanceRequestId: clearance.id })
   await em.nativeDelete(ClearanceItem, { clearanceRequestId: clearance.id })
+
+  // Reset to DRAFT so the classify activity proceeds
+  clearance.status = ClearanceStatus.DRAFT
+  clearance.consistencyReport = null
+  await em.flush()
 
   try {
     const classifyDocuments = container.resolve<(args: { clearanceRequestId: string }) => Promise<void>>(
