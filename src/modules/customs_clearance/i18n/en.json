@@ -1,0 +1,76 @@
+{
+  "customs_clearance.nav.title": "Customs Clearance",
+  "customs_clearance.nav.group": "Customs",
+
+  "customs_clearance.list.title": "Customs Clearance",
+  "customs_clearance.list.column.title": "Title",
+  "customs_clearance.list.column.status": "Status",
+  "customs_clearance.list.column.created": "Created",
+  "customs_clearance.list.column.items": "Items",
+  "customs_clearance.list.column.value": "Total Value",
+  "customs_clearance.list.actions.new": "New Clearance",
+
+  "customs_clearance.create.title": "New Clearance Request",
+  "customs_clearance.create.title_hint": "Leave empty to use the Bill of Lading filename",
+  "customs_clearance.create.documents_label": "Shipping Documents",
+
+  "customs_clearance.fields.title": "Title",
+  "customs_clearance.fields.title_placeholder": "e.g. B/L SZSY26010596 (optional)",
+
+  "customs_clearance.upload.bill_of_lading": "Bill of Lading",
+  "customs_clearance.upload.commercial_invoice": "Commercial Invoice",
+  "customs_clearance.upload.packing_list": "Packing List",
+  "customs_clearance.upload.drop_hint": "Drop file here or click to browse",
+  "customs_clearance.upload.uploading": "Uploading...",
+  "customs_clearance.upload.remove": "Remove",
+  "customs_clearance.upload.error": "Failed to upload file",
+  "customs_clearance.upload.success": "Clearance request created",
+  "customs_clearance.upload.submit_error": "Failed to create clearance request",
+
+  "customs_clearance.status.draft": "Draft",
+  "customs_clearance.status.parsing": "Parsing",
+  "customs_clearance.status.parsed": "Parsed",
+  "customs_clearance.status.verified": "Verified",
+  "customs_clearance.status.classifying": "Classifying",
+  "customs_clearance.status.completed": "Completed",
+  "customs_clearance.status.failed": "Failed",
+
+  "customs_clearance.tabs.documents": "Documents",
+  "customs_clearance.tabs.parsed": "Parsed Data",
+  "customs_clearance.tabs.consistency": "Consistency Report",
+  "customs_clearance.tabs.classification": "HS Classification",
+
+  "customs_clearance.doctype.bill_of_lading": "Bill of Lading",
+  "customs_clearance.doctype.commercial_invoice": "Commercial Invoice",
+  "customs_clearance.doctype.packing_list": "Packing List",
+
+  "customs_clearance.detail.no_text": "No extracted text available",
+  "customs_clearance.detail.no_data": "No parsed data available",
+  "customs_clearance.detail.no_report": "Consistency report not yet available",
+  "customs_clearance.detail.errors": "errors",
+
+  "customs_clearance.consistency.matches": "matches",
+  "customs_clearance.consistency.mismatches": "mismatches",
+  "customs_clearance.consistency.warnings": "warnings",
+  "customs_clearance.consistency.field": "Field",
+  "customs_clearance.consistency.source1": "Source 1",
+  "customs_clearance.consistency.value1": "Value 1",
+  "customs_clearance.consistency.source2": "Source 2",
+  "customs_clearance.consistency.value2": "Value 2",
+  "customs_clearance.consistency.status": "Status",
+
+  "customs_clearance.hs.search": "Search ISZTAR4",
+  "customs_clearance.hs.searching": "Searching ISZTAR4...",
+  "customs_clearance.hs.suggestions": "Suggested HS Codes",
+  "customs_clearance.hs.selected": "HS code selected",
+  "customs_clearance.hs.pcs": "pcs",
+  "customs_clearance.hs.duty": "Duty",
+  "customs_clearance.hs.item": "Item",
+  "customs_clearance.hs.hs_code": "HS Code",
+  "customs_clearance.hs.description": "Description",
+  "customs_clearance.hs.complete": "Complete Classification",
+
+  "customs_clearance.actions.cancel": "Cancel",
+  "customs_clearance.actions.create": "Create Clearance",
+  "customs_clearance.actions.back": "Back to list"
+}
