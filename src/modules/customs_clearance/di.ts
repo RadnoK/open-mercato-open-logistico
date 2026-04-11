@@ -17,10 +17,9 @@ interface AttachmentRow {
 }
 
 /**
- * Workflow activity functions referenced in setup.ts:
- * - customsClearance.classifyDocuments → classifies documents before parsing
- * - customsClearance.parseDocuments → triggers parsing via event
- * - customsClearance.checkConsistency → runs cross-document consistency check
+ * Workflow activity functions referenced in setup.ts workflow definition.
+ * All workflow functions use the `workflowFunction:` prefix so the engine
+ * can discover them via `container.resolve('workflowFunction:' + functionName)`.
  */
 export function register(container: AppContainer) {
   container.register('isztarClient', {
@@ -48,14 +47,25 @@ export function register(container: AppContainer) {
     resolve: () => new OcrService(getOcrModels()),
   })
 
-  container.register('customsClearance.classifyDocuments', {
+  // -- Workflow activity functions -----------------------------------------
+
+  container.register('workflowFunction:customsClearance.linkWorkflowInstance', {
+    resolve: () => async (args: { clearanceRequestId: string }, context: { workflowInstance: { id: string } }) => {
+      const em = (container.resolve('em') as EntityManager).fork()
+      const clearance = await em.findOneOrFail(ClearanceRequest, { id: args.clearanceRequestId })
+      clearance.workflowInstanceId = context.workflowInstance.id
+      await em.flush()
+    },
+  })
+
+  container.register('workflowFunction:customsClearance.classifyDocuments', {
     resolve: () => async (args: { clearanceRequestId: string }) => {
       const em = (container.resolve('em') as EntityManager).fork()
       const clearance = await em.findOneOrFail(ClearanceRequest, { id: args.clearanceRequestId })
 
       if (clearance.status !== ClearanceStatus.DRAFT) return
 
-      // Load attachment content
+      // Load attachment content (text extracted by OCR on upload)
       const attachmentIds = [
         clearance.billOfLadingAttachmentId,
         clearance.commercialInvoiceAttachmentId,
@@ -98,40 +108,99 @@ export function register(container: AppContainer) {
 
       clearance.status = ClearanceStatus.PARSING
       await em.flush()
-
-      await emitCustomsClearanceEvent('customs_clearance.clearance.classified', {
-        id: clearance.id,
-        organizationId: clearance.organizationId,
-        tenantId: clearance.tenantId,
-      })
-
-      await emitCustomsClearanceEvent('customs_clearance.clearance.parse_triggered', {
-        id: clearance.id,
-        organizationId: clearance.organizationId,
-        tenantId: clearance.tenantId,
-      })
     },
   })
 
-  container.register('customsClearance.parseDocuments', {
+  container.register('workflowFunction:customsClearance.parseDocuments', {
     resolve: () => async (args: { clearanceRequestId: string }) => {
       const em = (container.resolve('em') as EntityManager).fork()
       const clearance = await em.findOneOrFail(ClearanceRequest, { id: args.clearanceRequestId })
 
-      if (clearance.status !== ClearanceStatus.DRAFT) return
+      try {
+        const docs = await em.find(ClearanceDocument, {
+          clearanceRequestId: clearance.id,
+          deletedAt: null,
+        })
 
-      clearance.status = ClearanceStatus.PARSING
-      await em.flush()
+        let successCount = 0
+        const extractedByType = new Map<DocumentType, unknown>()
 
-      await emitCustomsClearanceEvent('customs_clearance.clearance.parse_triggered', {
-        id: clearance.id,
-        organizationId: clearance.organizationId,
-        tenantId: clearance.tenantId,
-      })
+        for (const doc of docs) {
+          try {
+            if (!doc.rawText) {
+              doc.extractionErrors = ['No text content available for this attachment']
+              continue
+            }
+
+            const docType = (doc.classifiedType ?? doc.document_type) as DocumentType
+            const { data, errors } = await parseDocument(doc.rawText, docType)
+            doc.extractedData = data
+            doc.extractionErrors = errors.length > 0 ? errors : null
+            doc.updatedAt = new Date()
+
+            if (data) {
+              successCount++
+              extractedByType.set(docType, data)
+            }
+
+            // Create ClearanceItem records from commercial invoice line items
+            if (docType === DocumentType.COMMERCIAL_INVOICE && data) {
+              const invoiceData = data as CommercialInvoiceData
+              const now = new Date()
+              for (const item of invoiceData.items) {
+                const clearanceItem = em.create(ClearanceItem, {
+                  clearanceRequestId: clearance.id,
+                  description: item.description,
+                  quantity: item.quantity != null ? String(item.quantity) : null,
+                  unitPrice: item.unitPrice != null ? String(item.unitPrice) : null,
+                  totalValue: item.totalAmount != null ? String(item.totalAmount) : null,
+                  currency: invoiceData.currency ?? null,
+                  grossWeight: item.grossWeightKg != null ? String(item.grossWeightKg) : null,
+                  netWeight: item.netWeightKg != null ? String(item.netWeightKg) : null,
+                  containerNumber: item.containerNumber ?? null,
+                  identifiers: item.identifiers ?? null,
+                  hsSearchStatus: 'pending',
+                  organizationId: clearance.organizationId,
+                  tenantId: clearance.tenantId,
+                  createdAt: now,
+                  updatedAt: now,
+                })
+                em.persist(clearanceItem)
+              }
+            }
+          } catch (err) {
+            // eslint-disable-next-line no-console
+            console.error(`[customs_clearance] Failed to parse doc ${doc.id}:`, err)
+            doc.extractionErrors = [err instanceof Error ? err.message : String(err)]
+            doc.updatedAt = new Date()
+          }
+        }
+
+        if (successCount === 0) {
+          clearance.status = ClearanceStatus.FAILED
+          await em.flush()
+          throw new Error(`All documents failed to parse for clearance ${clearance.id}`)
+        }
+
+        clearance.status = ClearanceStatus.PARSED
+        await em.flush()
+
+        await emitCustomsClearanceEvent('customs_clearance.clearance.parsed', {
+          id: clearance.id,
+          organizationId: clearance.organizationId,
+          tenantId: clearance.tenantId,
+        })
+      } catch (err) {
+        if (clearance.status !== ClearanceStatus.FAILED) {
+          clearance.status = ClearanceStatus.FAILED
+          await em.flush()
+        }
+        throw err
+      }
     },
   })
 
-  container.register('customsClearance.checkConsistency', {
+  container.register('workflowFunction:customsClearance.checkConsistency', {
     resolve: () => async (args: { clearanceRequestId: string }) => {
       const em = (container.resolve('em') as EntityManager).fork()
       const clearance = await em.findOneOrFail(ClearanceRequest, { id: args.clearanceRequestId })
@@ -161,6 +230,22 @@ export function register(container: AppContainer) {
       clearance.consistencyReport = report
       clearance.status = ClearanceStatus.VERIFIED
       await em.flush()
+    },
+  })
+
+  container.register('workflowFunction:customsClearance.completeClearance', {
+    resolve: () => async (args: { clearanceRequestId: string }) => {
+      const em = (container.resolve('em') as EntityManager).fork()
+      const clearance = await em.findOneOrFail(ClearanceRequest, { id: args.clearanceRequestId })
+      clearance.status = ClearanceStatus.COMPLETED
+      clearance.completedAt = new Date()
+      await em.flush()
+
+      await emitCustomsClearanceEvent('customs_clearance.clearance.completed', {
+        id: clearance.id,
+        organizationId: clearance.organizationId,
+        tenantId: clearance.tenantId,
+      })
     },
   })
 }
