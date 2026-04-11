@@ -3,7 +3,7 @@ import { getAuthFromCookies } from '@open-mercato/shared/lib/auth/server'
 import { createRequestContainer } from '@open-mercato/shared/lib/di/container'
 import type { EntityManager } from '@mikro-orm/postgresql'
 import type { OpenApiMethodDoc, OpenApiRouteDoc } from '@open-mercato/shared/lib/openapi'
-import { ClearanceRequest } from '../../../data/entities'
+import { ClearanceRequest, ClearanceDocument, ClearanceItem } from '../../../data/entities'
 import { clearanceRequestDetailSchema } from '../../../data/validators'
 import { customsClearanceTag } from '../../openapi'
 
@@ -36,6 +36,18 @@ export async function GET(_req: Request, ctx: { params: { id: string } }) {
     })
   }
 
+  const documents = await em.find(ClearanceDocument, {
+    clearanceRequestId: clearance.id,
+    organizationId: auth.orgId,
+    deletedAt: null,
+  })
+
+  const items = await em.find(ClearanceItem, {
+    clearanceRequestId: clearance.id,
+    organizationId: auth.orgId,
+    deletedAt: null,
+  })
+
   return new Response(
     JSON.stringify({
       id: clearance.id,
@@ -51,8 +63,37 @@ export async function GET(_req: Request, ctx: { params: { id: string } }) {
       created_at: clearance.createdAt,
       updated_at: clearance.updatedAt,
       completed_at: clearance.completedAt ?? null,
-      documents: [],
-      items: [],
+      documents: documents.map((d) => ({
+        id: d.id,
+        document_type: d.document_type,
+        attachment_id: d.attachmentId ?? null,
+        raw_text: d.rawText ?? null,
+        extracted_data: d.extractedData ?? null,
+        extraction_errors: d.extractionErrors ?? null,
+        created_at: d.createdAt,
+        updated_at: d.updatedAt,
+      })),
+      items: items.map((item) => ({
+        id: item.id,
+        description: item.description,
+        description_pl: item.descriptionPl ?? null,
+        quantity: item.quantity ?? null,
+        unit_price: item.unitPrice ?? null,
+        total_value: item.totalValue ?? null,
+        currency: item.currency ?? null,
+        gross_weight: item.grossWeight ?? null,
+        net_weight: item.netWeight ?? null,
+        container_number: item.containerNumber ?? null,
+        vin: item.vin ?? null,
+        engine_number: item.engineNumber ?? null,
+        hs_code_suggestions: item.hsCodeSuggestions ?? null,
+        selected_hs_code: item.selectedHsCode ?? null,
+        selected_hs_description: item.selectedHsDescription ?? null,
+        selected_hs_measures: item.selectedHsMeasures ?? null,
+        consistency_errors: item.consistencyErrors ?? null,
+        created_at: item.createdAt,
+        updated_at: item.updatedAt,
+      })),
     }),
     { headers: { 'content-type': 'application/json' } },
   )
