@@ -12,7 +12,8 @@ import {
   BILL_OF_LADING_SAMPLES,
   COMMERCIAL_INVOICE_SAMPLES,
   PACKING_LIST_SAMPLES,
-  WAYBILL_SAMPLE,
+  WAYBILL_SAMPLES,
+  AIS_DECLARATION_SAMPLE,
   SAMPLE_RANDOM_TEXT,
 } from './fixtures/sample-documents'
 
@@ -56,14 +57,23 @@ describe.concurrent('classifyDocument — real AI', () => {
     },
   )
 
-  it('classifies waybill (Set 4) as bill_of_lading or unknown', async () => {
-    const result = await classifyDocument(WAYBILL_SAMPLE.text)
-    documentClassificationSchema.parse(result)
-    expect(['bill_of_lading', 'unknown']).toContain(result.documentType)
-  })
+  it.each(WAYBILL_SAMPLES.map((s) => [s.label, s.text]))(
+    'classifies waybill: %s',
+    async (_label, text) => {
+      const result = await classifyDocument(text)
+      documentClassificationSchema.parse(result)
+      expect(['bill_of_lading', 'unknown']).toContain(result.documentType)
+    },
+  )
 
   it('classifies random text as unknown', async () => {
     const result = await classifyDocument(SAMPLE_RANDOM_TEXT)
+    documentClassificationSchema.parse(result)
+    expect(result.documentType).toBe('unknown')
+  })
+
+  it('classifies AIS declaration as unknown', async () => {
+    const result = await classifyDocument(AIS_DECLARATION_SAMPLE.text)
     documentClassificationSchema.parse(result)
     expect(result.documentType).toBe('unknown')
   })

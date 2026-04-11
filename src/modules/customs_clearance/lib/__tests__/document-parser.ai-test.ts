@@ -83,6 +83,51 @@ describe.concurrent('parseDocument — Bill of Lading', () => {
     expect(bl.totalPackages).toBe(24)
     expect(bl.containers).toHaveLength(3)
   })
+
+  it('parses Set 7 — Coffee cups (123 cartons)', async () => {
+    const { data, errors } = await parseDocument(
+      BILL_OF_LADING_SAMPLES[3].text,
+      DocumentType.BILL_OF_LADING,
+    )
+    expect(errors).toEqual([])
+    const bl = billOfLadingSchema.parse(data) as BillOfLadingData
+
+    expect(bl.blNumber).toContain('26NG20033441')
+    expect(bl.portOfLoading.toLowerCase()).toContain('ningbo')
+    expect(bl.portOfDischarge.toLowerCase()).toContain('gdansk')
+    expect(bl.grossWeightKg).toBe(1791)
+    expect(bl.totalPackages).toBe(123)
+  })
+
+  it('parses Set 8 — Auto brake parts (7 pallets)', async () => {
+    const { data, errors } = await parseDocument(
+      BILL_OF_LADING_SAMPLES[4].text,
+      DocumentType.BILL_OF_LADING,
+    )
+    expect(errors).toEqual([])
+    const bl = billOfLadingSchema.parse(data) as BillOfLadingData
+
+    expect(bl.blNumber).toContain('BLR/GDY/09123')
+    expect(bl.portOfLoading.toLowerCase()).toContain('nhava sheva')
+    expect(bl.portOfDischarge.toLowerCase()).toContain('gdynia')
+    expect(bl.grossWeightKg).toBe(3605)
+    expect(bl.totalPackages).toBe(7)
+  })
+
+  it('parses Set 9 — Rubber parts (1 pallet)', async () => {
+    const { data, errors } = await parseDocument(
+      BILL_OF_LADING_SAMPLES[5].text,
+      DocumentType.BILL_OF_LADING,
+    )
+    expect(errors).toEqual([])
+    const bl = billOfLadingSchema.parse(data) as BillOfLadingData
+
+    expect(bl.blNumber).toContain('TKL/GDY/08321')
+    expect(bl.portOfLoading.toLowerCase()).toContain('mundra')
+    expect(bl.portOfDischarge.toLowerCase()).toContain('gdynia')
+    expect(bl.grossWeightKg).toBe(271)
+    expect(bl.totalPackages).toBe(1)
+  })
 })
 
 // ── Commercial Invoice Parsing ───────────────────────────────────────────
@@ -162,6 +207,60 @@ describe.concurrent('parseDocument — Commercial Invoice', () => {
     )
     expect(serials.length).toBeGreaterThanOrEqual(1)
   })
+
+  it('parses Set 6 — Mold spare part (1 set, EUR)', async () => {
+    const { data, errors } = await parseDocument(
+      COMMERCIAL_INVOICE_SAMPLES[5].text,
+      DocumentType.COMMERCIAL_INVOICE,
+    )
+    expect(errors).toEqual([])
+    const inv = commercialInvoiceSchema.parse(data) as CommercialInvoiceData
+
+    expect(inv.invoiceNumber).toContain('DF260201A')
+    expect(inv.currency).toMatch(/EUR/i)
+    expect(inv.totalQuantity).toBe(1)
+    expect(inv.totalAmount).toBe(3347)
+  })
+
+  it('parses Set 7 — Thermal mugs & thermos (6000 pcs, USD)', async () => {
+    const { data, errors } = await parseDocument(
+      COMMERCIAL_INVOICE_SAMPLES[6].text,
+      DocumentType.COMMERCIAL_INVOICE,
+    )
+    expect(errors).toEqual([])
+    const inv = commercialInvoiceSchema.parse(data) as CommercialInvoiceData
+
+    expect(inv.invoiceNumber).toContain('HX26-22VT')
+    expect(inv.currency).toMatch(/USD/i)
+    expect(inv.totalAmount).toBe(10950)
+    expect(inv.items).toHaveLength(2)
+  })
+
+  it('parses Set 8 — Auto brake parts (8064 nos, EUR)', async () => {
+    const { data, errors } = await parseDocument(
+      COMMERCIAL_INVOICE_SAMPLES[7].text,
+      DocumentType.COMMERCIAL_INVOICE,
+    )
+    expect(errors).toEqual([])
+    const inv = commercialInvoiceSchema.parse(data) as CommercialInvoiceData
+
+    expect(inv.invoiceNumber).toContain('EX1246000353')
+    expect(inv.currency).toMatch(/EUR/i)
+    expect(inv.totalAmount).toBeCloseTo(36178.33, 0)
+  })
+
+  it('parses Set 9 — Rubber parts (120000 pcs, EUR)', async () => {
+    const { data, errors } = await parseDocument(
+      COMMERCIAL_INVOICE_SAMPLES[8].text,
+      DocumentType.COMMERCIAL_INVOICE,
+    )
+    expect(errors).toEqual([])
+    const inv = commercialInvoiceSchema.parse(data) as CommercialInvoiceData
+
+    expect(inv.invoiceNumber).toContain('26200811')
+    expect(inv.currency).toMatch(/EUR/i)
+    expect(inv.totalAmount).toBe(7800)
+  })
 })
 
 // ── Packing List Parsing ─────────────────────────────────────────────────
@@ -212,5 +311,52 @@ describe.concurrent('parseDocument — Packing List', () => {
     expect(pl.totalMeasurementCbm).toBeCloseTo(191.16, 1)
     // 3 container lines
     expect(pl.items).toHaveLength(3)
+  })
+
+  it('parses Set 6 — Pumps & sprayers (845 cartons, 5 items)', async () => {
+    const { data, errors } = await parseDocument(
+      PACKING_LIST_SAMPLES[4].text,
+      DocumentType.PACKING_LIST,
+    )
+    expect(errors).toEqual([])
+    const pl = packingListSchema.parse(data) as PackingListData
+
+    expect(pl.totalGrossWeightKg).toBeCloseTo(9815.5, 0)
+    expect(pl.totalMeasurementCbm).toBeCloseTo(62.41, 0)
+  })
+
+  it('parses Set 7 — Thermal mugs & thermos (123 cartons, 2 items)', async () => {
+    const { data, errors } = await parseDocument(
+      PACKING_LIST_SAMPLES[5].text,
+      DocumentType.PACKING_LIST,
+    )
+    expect(errors).toEqual([])
+    const pl = packingListSchema.parse(data) as PackingListData
+
+    expect(pl.totalGrossWeightKg).toBe(1791)
+    expect(pl.totalMeasurementCbm).toBeCloseTo(9.69, 1)
+    expect(pl.items).toHaveLength(2)
+  })
+
+  it('parses Set 8 — Auto brake parts (7 pallets)', async () => {
+    const { data, errors } = await parseDocument(
+      PACKING_LIST_SAMPLES[6].text,
+      DocumentType.PACKING_LIST,
+    )
+    expect(errors).toEqual([])
+    const pl = packingListSchema.parse(data) as PackingListData
+
+    expect(pl.totalGrossWeightKg).toBe(3605)
+  })
+
+  it('parses Set 9 — Rubber parts (1 pallet, 24 boxes)', async () => {
+    const { data, errors } = await parseDocument(
+      PACKING_LIST_SAMPLES[7].text,
+      DocumentType.PACKING_LIST,
+    )
+    expect(errors).toEqual([])
+    const pl = packingListSchema.parse(data) as PackingListData
+
+    expect(pl.totalGrossWeightKg).toBe(271)
   })
 })
