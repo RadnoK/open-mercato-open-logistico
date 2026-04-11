@@ -110,6 +110,16 @@ resource "google_cloud_run_v2_service" "app" {
         }
       }
 
+      env {
+        name = "OPENROUTER_API_KEY"
+        value_source {
+          secret_key_ref {
+            secret  = var.openrouter_api_key_secret_id
+            version = "latest"
+          }
+        }
+      }
+
       resources {
         limits = {
           cpu    = var.cpu

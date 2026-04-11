@@ -48,6 +48,11 @@ output "database_admin_secret_id" {
   value       = google_secret_manager_secret.database_admin_url.secret_id
 }
 
+output "openrouter_api_key_secret_id" {
+  description = "Secret Manager secret ID for OPENROUTER_API_KEY"
+  value       = google_secret_manager_secret.openrouter_api_key.secret_id
+}
+
 output "api_service_dependencies" {
   description = "List of GCP API service names enabled by this module"
   value       = [for svc in google_project_service.apis : svc.service]
