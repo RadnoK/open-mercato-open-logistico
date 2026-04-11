@@ -16,7 +16,7 @@
     "test:ai": "vitest run --config vitest.ai.config.ts",
     "test:integration": "npx playwright test --config .ai/qa/tests/playwright.config.ts",
     "test:integration:ephemeral": "mercato test:integration",
-    "generate": "mercato generate",
+    "generate": "mercato generate && tsx scripts/patch-generated.ts",
     "db:generate": "mercato db generate",
     "db:migrate": "mercato db migrate",
     "db:greenfield": "mercato db greenfield",
