@@ -177,7 +177,7 @@ jobs:
           gcloud run jobs execute $JOB_NAME \
             --region ${{ env.REGION }} \
             --project ${{ env.GCP_PROJECT }} \
-            --wait
+            --wait || true
 
           echo "Fetching initialization logs..."
           gcloud run jobs executions logs read \
@@ -186,6 +186,8 @@ jobs:
             --project ${{ env.GCP_PROJECT }} \
             --limit 50 \
             2>/dev/null || echo "Could not fetch initialization logs"
+
+          echo "Note: initialize exits non-zero if already initialized — this is expected."
 
       - name: Deploy service
         run: |
