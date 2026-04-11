@@ -66,3 +66,10 @@ variable "db_tier" {
   default     = "db-f1-micro"
   description = "Cloud SQL instance machine tier"
 }
+
+variable "openrouter_api_key" {
+  type        = string
+  sensitive   = true
+  default     = ""
+  description = "OpenRouter API key for LLM routing"
+}
