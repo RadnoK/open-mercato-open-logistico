@@ -112,6 +112,20 @@ export function getMatchingModel(): ChatModelRef {
   return chatRef(process.env.OPENROUTER_MATCHING_MODEL)
 }
 
+/**
+ * Returns the list of models for OCR (primary + fallback).
+ * Used with `OcrService` from `@/lib/ocr`.
+ */
+export function getOcrModels(): string[] {
+  const primary =
+    process.env.OPENROUTER_OCR_MODEL ||
+    'openai/gpt-4o'
+  const fallback =
+    process.env.OPENROUTER_OCR_FALLBACK_MODEL ||
+    'google/gemini-2.5-flash'
+  return primary === fallback ? [primary] : [primary, fallback]
+}
+
 // ---------------------------------------------------------------------------
 // Embedding layer — OpenAI-compatible endpoint
 // ---------------------------------------------------------------------------

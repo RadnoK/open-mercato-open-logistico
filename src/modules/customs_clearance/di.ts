@@ -1,5 +1,7 @@
 import type { AppContainer } from '@open-mercato/shared/lib/di/container'
 import type { EntityManager } from '@mikro-orm/postgresql'
+import { OcrService } from '@/lib/ocr'
+import { getOcrModels } from '@/lib/ai-provider'
 import { ClearanceRequest, ClearanceDocument, ClearanceStatus, DocumentType } from './data/entities'
 import type { BillOfLadingData, CommercialInvoiceData, PackingListData } from './data/validators'
 import { classifyAndValidateSet, ClassificationError } from './lib/document-classifier'
@@ -39,6 +41,10 @@ export function register(container: AppContainer) {
         return result.embeddings
       },
     }),
+  })
+
+  container.register('customsClearance.ocr', {
+    resolve: () => new OcrService(getOcrModels()),
   })
 
   container.register('customsClearance.classifyDocuments', {

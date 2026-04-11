@@ -1,0 +1,25 @@
+PACKING LIST  
+SET 1  
+Seller (Set 1): Seller Set 1 [China]  
+INVOICE NO.: 25FAWT1701E02-1/2/3  
+DATE: February 03, 2026  
+TRADE TERMS: FOB QINGDAO  
+Buyer: Buyer Set 1  
+46, Vintera Street, Office 2.24, 69015  
+Zaporizhzhya, Ukraine  
+TO: Gdansk, Poland  
+Terms of payment: 100% prepayment before delivery  
+
+| Container    | VIN                 | Engine No. | Description                                       | Qty | GW/NW (KG) | CBM  |
+|--------------|---------------------|------------|---------------------------------------------------|-----|------------|------|
+| SEGU7614252  | LFNAHUMG6TAB98329   | 54244730   | FAW 4x2 Chassis CA5181P28K2L4E5A80 Wheelbase 4300mm | 1   | 5,600      | 61.31|
+| SEGU7614252  | LFNAHUMG2TAB98330   | 54244721   | FAW 4x2 Chassis CA5181P28K2L4E5A80 Wheelbase 4300mm | 1   | 5,600      | 61.31|
+| SEGU7675155  | LFNAHUMG4TAB98331   | 54244728   | FAW 4x2 Chassis CA5181P28K2L4E5A80 Wheelbase 4300mm | 1   | 5,600      | 61.31|
+| SEGU7675155  | LFNAHUMG6TAB98332   | 54244726   | FAW 4x2 Chassis CA5181P28K2L4E5A80 Wheelbase 4300mm | 1   | 5,600      | 61.31|
+| TEXU8950713  | LFNAHUMG8TAB98333   | 54244733   | FAW 4x2 Chassis CA5181P28K2L4E5A80 Wheelbase 4300mm | 1   | 5,600      | 61.31|
+| TEXU8950713  | LFNAHUMGXTAB98334   | 54244727   | FAW 4x2 Chassis CA5181P28K2L4E5A80 Wheelbase 4300mm | 1   | 5,600      | 61.31|
+
+TOTAL 6 33,600 367.86
+
+SAY: SIX (6) UNITS ONLY  
+Signed by: Seller Set 1

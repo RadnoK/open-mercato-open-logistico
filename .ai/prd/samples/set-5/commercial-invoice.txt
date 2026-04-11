@@ -1,0 +1,33 @@
+COMMERCIAL INVOICE  
+SET 5
+
+| Seller (Set 5): Seller Set 5 [Tokyo, Japan] | Invoice No.: 5GA00164 | Sales Note No.: VT358300 | Invoice Date: 2026/01/29 | Sec. Code: B401 |
+|---|---|---|---|---|
+
+Buyer: Buyer Set 5  
+Ukraine  
+50095, Dnepropetrovsk Region  
+Kryvyi Rih, 1 Ordzhonikidze Street  
+
+Vessel: MAERSK NESNA  
+From: Moji Port in Japan  
+To: Gdansk, Poland  
+On or About: 2026/02/10  
+L/C No.: LCI-26/004  
+Payment Terms: L/C at 80 days from B/L date issuance  
+Issued by: Bank Set 5 (Kiev)  
+
+IN ACCORDANCE WITH THE CONTRACT NO. 2123 DATED 06.12.2024 AND SPECIFICATION NO. 4 DATED 26.12.2025 THERETO  
+
+| Marks & Numbers | Items          | Quantity | Unit Price (USD) | Amount (USD)   | Delivery Terms          |
+|-----------------|----------------|----------|-----------------|----------------|-------------------------|
+| N/M             | TYRES 33 00/R51 (Manufacturer: Bridgestone) HS CODE: 4011.80 Sales Note No. VT358300 | 24 PCS   | @ USD 16,958.0000 | USD 406,992.00 | CIP GDANSK, POLAND (INCOTERMS 2020) |
+
+TOTAL 24 PCS USD 406,992.00  
+
+TOTAL NO. OF PACKAGES: 24 SETS  
+THE CARGO IS IN TRANSIT TO KRYVYI RIH, UKRAINE  
+
+SERIAL NO.: S6S002194, S6S002042, S6S002044, S6S001900, S6S001625, S6S002195, S6S002192, S6S002357, S6S002506, S6S002193, S6S002043, S6S001764, S6S002508, S6S002663, S6S002041, S6S002355, S6S002662, S6S002507, S6S001898, S6S002356, S6S002660, S6S002505, S6S002661, S6S002354.  
+
+Seller Set 5 - Assistant General Manager, Compliance Control Dept.

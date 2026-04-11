@@ -1,0 +1,159 @@
+Nagłówek  
+DEKLARACJA SKRÓCONA AIS PLUS  
+LRN: MRN:  
+Kod oddziału: GD1  
+Data MRN: 2026-02-06 09:18  
+Masa brutto wybranych przesyłek: 3605  
+Przewidywana data i godzina przybycia: 2026-02-05 00:00  
+Opis DS: Numer sprostowania:  
+Dodatkowy opis dok. źrodł:  
+Kod szczególnych okoliczności: F50  
+UC Zgłoszenia: PL322080 UC Kontrolny: PL322080  
+Agencja:  
+Numer UCR: Masa brutto: 3605  
+
+| Przesyłka 1 |   |
+|-------------|---|
+| Numer dodatkowy przesyłki:  |   |
+| Numer referencyjny / UCR:  |   |
+| Masa brutto:  | 3605 |
+
+### 1.1 Towar 1
+
+- N337 na SAD: nr przes. spedytorskiej: 1 pozycja: 1
+- Opis towaru: NAKRETKA AUTOREGULACJI DO HAMULCA POSTOJOWEGO
+- Termin czasowego składowania: 2026-05-07
+- Numer dodatkowy przesyłki: Agencja:  
+- Kod CUS: Kod CN: 870830
+
+#### 1.1.1 Opakowania
+
+| Rodzaj opakowań: | PA |
+|------------------|----|
+| Ilość opakowań:  | 7  |
+
+- Oznaczenia przesyłek:  
+
+### 1.3 Odbiorca
+
+- Nazwa:  
+- Ulica i nr domu:  
+- EORI:  
+- Ul.  
+- E-mail:  
+- Kod pocztowy:  
+- Miejscowość: Gdynia  
+- Kraj: PL  
+- Telefon:  
+- Rodzaj: V
+
+### 1.10 Dokumenty poprzednie
+
+| Numer referencyjny: | Rodzaj: N821 |
+|---------------------|--------------|
+| Id pozycji towarowej: 1 | Numer przesyłki spedytorskiej: 1 |
+
+## 2. Zgłaszający
+
+- Nazwa:  
+- Ulica i nr domu:  
+- EORI:  
+- E-mail:  
+- Kod pocztowy:  
+- Miejscowość: WROCŁAW  
+- Kraj: PL  
+- Telefon:  
+
+## 3. Przedstawiciel
+
+- EORI:  
+- Rodzaj przedstawicielstwa:  
+- Nazwa:  
+- Ulica i nr domu:  
+- E-mail:  
+- Kod pocztowy:  
+- Miejscowość:  
+- Kraj:  
+- Telefon:  
+
+## 5. Miejsce wyładunku
+
+- Lokalizacja: GDANSK  
+- UNLOCODE: PLGDN  
+- Kraj: PL  
+
+## 6. Lokalizacja towarów
+
+| Rodzaj identyfikacji: | Y |
+|------------------------|---|
+| Typ lokalizacji: | B |
+
+- Dodatkowy identyfikator:  
+
+---
+
+**DEKLARACJA SKRÓCONA AIS PLUS**  
+Strona: 1 z 2  
+Data wydruku: 2026-02-06 09:51:15  
+Strona: 1 z 2  
+
+SCAN GLOBAL LOGISTICS POLSKA SP. Z o.o.  
+Morska 67  
+81-341  
+
+| EORI | Numer UCR |
+|------|-----------|
+| PL889245367800000 |  |
+
+CLA SP. z o.o.  
+UL. GRABISZYNSKA 105  
+53-234  
+
+- magazyn-gdansk@cla-logistics.pl  
+
+| Numer referencyjny |   |
+|--------------------|---|
+| BLR/GDY/09123 |   |
+
+| Numer         |    |
+|---------------|----|
+| 4445/2026     |    |
+| 4445/2026     |    |
+| 4445/2026     |    |
+| 1/4445/2026   |    |
+
+| MSKU9124785 |    |
+
+| 26LRNXYZ9001743KT |    |
+|-------------------|----|
+| 26PL32208D002CFHV1 |    |
+| 26PL321030PV6MC1K2 |    |
+
+---
+
+### 6. Lokalizacja towarów - Pozwolenie
+
+- Numer pozwolenia:  
+
+## 7. Środek transportu przy przybyciu
+
+| Numer identyfikacyjny: |  |
+|------------------------|--|
+| Rodzaj identyfikacji:  | 30 |
+
+## 9. Magazyn
+
+| Identyfikator: | Typ: V |
+|----------------|--------|
+
+---
+
+**DEKLARACJA SKRÓCONA AIS PLUS**  
+Strona: 2 z 2  
+Data wydruku: 2026-02-06 09:51:15  
+Strona: 2 z 2  
+
+MSKU9124785  
+
+| PLTST322000280002 |  |
+|-------------------|--|

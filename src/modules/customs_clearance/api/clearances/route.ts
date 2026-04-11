@@ -1,10 +1,10 @@
-import { execSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { makeCrudRoute } from '@open-mercato/shared/lib/crud/factory'
 import type { EntityManager } from '@mikro-orm/postgresql'
 import { ClearanceRequest, ClearanceDocument, ClearanceStatus, DocumentType } from '../../data/entities'
+import type { OcrService } from '@/lib/ocr'
 import { emitCustomsClearanceEvent } from '../../events'
 import {
   createClearanceRequestSchema,
@@ -96,15 +96,14 @@ export const { metadata, GET, POST, DELETE } = makeCrudRoute({
         const attachmentId = entity[mapping.field]
         if (!attachmentId) continue
 
-        // Extract text from the uploaded file
+        // Extract text from the uploaded file via vision LLM
         const att = attachmentById.get(attachmentId)
         let rawText: string | null = null
         if (att?.storage_path) {
           const fullPath = join(process.cwd(), 'storage', 'attachments', 'privateAttachments', att.storage_path)
-          if (existsSync(fullPath) && att.mime_type === 'application/pdf') {
-            try {
-              rawText = execSync(`pdftotext "${fullPath}" -`, { encoding: 'utf-8', timeout: 30000 }).trim() || null
-            } catch { /* ignore extraction errors */ }
+          if (existsSync(fullPath)) {
+            const ocr = ctx.container.resolve('customsClearance.ocr') as OcrService
+            rawText = await ocr.extractText(fullPath, att.mime_type)
           }
         }
 

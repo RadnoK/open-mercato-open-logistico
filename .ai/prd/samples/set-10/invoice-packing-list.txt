@@ -1,0 +1,67 @@
+COMMERCIAL INVOICE
+
+| EXPORTER         |          | COMMERCIAL INVOICE NO.       | WTL/EXP/1612-13/05    |
+|------------------|----------|------------------------------|-----------------------|
+| Vaco Tech Elastmore Noida Limited, |          | Date                            | 04.04.2016            |
+|                        |          | IEC No./ PAN No.                   | AAPCAW5183B           |
+| ADDRESS                |          | BUYERS’ ORDER NO. & DATE           |                       |
+| Plot No. 6, Block AW, Greater Noida - 201306, India |          | OTHER REFERENCES                |                       |
+| Tel: 0120-4590036-40   |          | PACKING LIST NO. & DATE           | WTL/PKG/1612-13/08    |
+| Email: info@vacotech.com |       | SHIPPING BILL NO. & DATE          |                       |
+
+**CONSIGNEE:**  
+A. KAYSER AUTOMOTIVE SYSTEMS MEXICO, S.A. de C.V.  
+Direccion Calle Roble No. 100 Parque Industrial Santa Fe III  
+98499 Lod Caballero Municipio  
+Estado de Guanajuato Mexico
+
+| PRE-CARRIAGE BY |          | PLACE OF RECEIPT BY PRE-CARRIER |                       |
+|-----------------|----------|---------------------------------|-----------------------|
+|                  |          | PLACE OF FINAL DESTINATION      | AS ABOVE              |
+| VESSEL/FLIGHT NO. |          | PORT OF LOADING                  | Nhava Sheva, India    |
+|                   |          | PORT OF DISCHARGE               | Veracruz Port, Mexico |
+
+**TERMS OF DELIVERY:**  
+CPT DELIVERED TO NAMED POINT, LOD CABALLERO, ESTADO GUANAJUATO MEXICO
+
+| MARKS & NOS | NO OF PKGS  | DESCRIPTION OF GOODS         | QUANTITY | UNIT PRICE | TOTAL AMOUNT |
+|-------------|-------------|------------------------------|----------|------------|--------------|
+| 18          | 1 Wood Box  | VKB SIPHON HOUSING RIGHT NUMBERED ONLY | 3000     | 1.70        | 5100.00      |
+
+**TOTAL:**  
+FOB Nhava Sheva Inc (INR) ₹    Rs. 78000.00  
+LAND FREIGHT & INSURANCE (INR) ₹ 24000.00  
+CIF Veracruz Inc (USD)          $ 1100.00
+
+EXPORT UNDER 100% EOU SCHEME  
+WTN: 811 (LCJ)
+
+For Vaco Tech Elastmore Noida Ltd.  
+Authorised Signatory  
+
+---
+
+Packing List
+
+| EXPORTER        |          | SHIPPING BILL NO. & DATE              |                       |
+|------------------|---------|---------------------------------------|-----------------------|
+| Vaco Tech Elastmore Noida Limited, |       | CONSIGNEE                            | A. KAYSER AUTOMOTIVE SYSTEMS MEXICO, S.A. de C.V. |
+| ADDRESS          |          |                                         |                                        |
+| Plot No. 6, Block AW, Greater Noida - 201306, India |          |                                        |                                        |
+| Tel: 0120-4590036-40 |     |                                          |                                        |
+| Email: info@vacotech.com | |  PRE-CARRIAGE BY           |                                         |
+|                          | | PLACE OF RECEIPT BY PRE-CARRIER        |                                        |
+
+| VESSEL/FLIGHT NO. |          | PORT OF LOADING       | Nhava Sheva, India    |
+|-------------------|----------|-----------------------|-----------------------|
+|                    |          | PORT OF DISCHARGE     | Veracruz Port, Mexico |
+
+| MARKS & NOS      | NO OF PKGS   | DESCRIPTION OF GOODS        | QUANTITY | GROSS WT. | NET WT. | DIMENSIONS OF PACKAGES |
+|-----------------|--------------|------------------------------|----------|-----------|---------|------------------------|
+| 18              | 1 Wood Box   | VKB SIPHON HOUSING RIGHT NUMBERED ONLY | 3000     | 277.00    | 270.00  | 1146 x 850 x 1060 mm (in pallet) Ms. Boxes |
+
+EXPORT UNDER 100% EOU SCHEME  
+WTN: 811 (LCJ)
+
+For Vaco Tech Elastmore Noida Ltd.  
+Authorised Signatory

@@ -1,0 +1,32 @@
+PACKING LIST  
+SET 5  
+
+Seller (Set 5): Seller Set 5 [Tokyo, Japan]  
+Invoice No.: 5GA00164  
+Sales Note No.: VT358300  
+Invoice Date: 2026/01/29  
+
+Buyer: Buyer Set 5  
+Ukraine  
+50095, Dnepropetrovsk Region  
+Kryvyi Rih, 1 Ordzhonikidze Street  
+
+Vessel: MAERSK NESNA  
+From: Moji Port in Japan  
+To: Gdansk, Poland  
+On or About: 2026/02/10  
+Date of Packing List: JAN. 29, 2026  
+
+IN ACCORDANCE WITH THE CONTRACT NO. 2123 DATED 06.12.2024 AND SPECIFICATION NO. 4 DATED 26.12.2025 THERETO  
+
+| Container No. | Seal No.    | Description | Qty  | Net Weight (KGS) | Gross Weight (KGS) | Measurement (CBM) |
+|---------------|-------------|-------------|------|------------------|--------------------|-------------------|
+| MAEU4049979   | ML-JP0371580 | TYRES 33 00/R51<br>Serial: S6S002194, S6S002042,<br>S6S002044, S6S001900, S6S001625,<br>S6S002195, S6S002192, S6S002357 | 8 SETS | 18,722 | 18,722 | 63.720 |
+| MAEU4134448   | ML-JP0367223 | TYRES 33 00/R51<br>Serial: S6S002506, S6S002193,<br>S6S002043, S6S001764, S6S002508,<br>S6S002663, S6S002041, S6S002355 | 8 SETS | 18,722 | 18,722 | 63.720 |
+| MAEU4106507   | ML-JP0367204 | TYRES 33 00/R51<br>Serial: S6S002662, S6S002507,<br>S6S001898, S6S002356, S6S002660,<br>S6S002505, S6S002661, S6S002354 | 8 SETS | 18,723 | 18,723 | 63.720 |
+
+TOTAL 24 SETS 56,167 56,167 191.160  
+
+TOTAL: NO. OF PACKAGES: 24 SETS | NET WEIGHT: 56,167 KGS | GROSS WEIGHT: 56,167 KGS | MEASUREMENT: 191.160 M3  
+
+Seller Set 5 - Assistant General Manager, Compliance Control Dept.

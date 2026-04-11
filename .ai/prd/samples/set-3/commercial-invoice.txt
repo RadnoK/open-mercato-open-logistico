@@ -1,0 +1,29 @@
+COMMERCIAL INVOICE  
+SET 3
+
+Seller (Set 3): Seller Set 3 [Qingdao, Shandong, China]  
+DATE: 2026-02-03  
+INVOICE NO.: UKOWRU23002-Z-18  
+CONTRACT NO.: UKOWRU23002-Z dd 12.07.2023  
+
+To Messrs: Buyer Set 3  
+Ukraine, 08147, Kyiv Region  
+Kyivsvyatoshyn District, Village of Sofiivska Borshchahivka,  
+Hetmanska St., Building 6 Office 49  
+
+FROM: Qingdao, China  
+TO: Ukraine  
+Terms: FOB Qingdao, China  
+
+| Marks & Nos. | Commodity & Description                | Qty (Units) | Unit Price CNY FOB Qingdao | Amount CNY |
+|--------------|----------------------------------------|-------------|----------------------------|------------|
+| N/M          | Excavator FR335F (Cummins + Kawasaki)  | 1           | 715,000.00                 | 715,000.00 |
+
+VIN NO.: FTC003RNHSH556178  
+ENGINE NUMBER: 93464809  
+
+TOTAL 1 CNY 715,000.00
+
+SAY: CNY SEVEN HUNDRED AND FIFTEEN THOUSAND.
+
+SIGNED BY: Seller Set 3

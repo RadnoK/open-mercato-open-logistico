@@ -1,0 +1,106 @@
+Logistics & Services  
+Non-Negotiable COPY  
+Ocean or Combined Transport Bill of Lading  
+
+| (1) SHIPPER/ EXPORTER | (4) DOCUMENT NUMBER | (5) BILL OF LADING NO. |
+|-----------------------|---------------------|-----------------------|
+| TEL:                  |                     |                       |
+| FAX:                  |                     |                       |
+
+| (6) REFERENCE NOS:    |
+|-----------------------|
+
+| (2) CONSIGNEE or ORDER | (7) FORWARDING AGENT (Name & address – references) FMC NO. |
+|------------------------|------------------------------------------------------------|
+|                        | NINGBO                                                     |
+|                        | 315899                                                     |
+|                        | CHINA                                                      |
+
+| (3) NOTIFY PARTY | (8) FOR DELIVERY OF THE GOODS APPLY TO:     |
+|------------------|--------------------------------------------|
+| SAME AS CONSIGNEE| POLAND                                     |
+|                  | PHONE:                                     |
+|                  | FAX:                                       |
+
+| (9) VESSEL / VOYAGE   | (10) PLACE OF RECEIPT |
+|-----------------------|------------------------|
+| NINGBO, CHINA         |                        |
+
+| (11) PORT OF LOADING | (12) PORT OF DISCHARGE | (13) FINAL DESTINATION |
+|----------------------|------------------------|------------------------|
+| NINGBO PT, CHINA     | GDANSK, POLAND         | GDANSK, POLAND         |
+
+BELOW PARTICULARS FURNISHED BY SHIPPER- CARRIER NOT RESPONSIBLE – FOR MERCHANT’S USE ONLY AND NOT PART OF THE BILL OF LADING CONTRACT
+
+| (14) MKS. & NOS. CTR & SEAL NO. | (15) NOS. OF PACKAGES | (16) DESCRIPTION OF PACKAGES AND GOODS | (17) GROSS WEIGHT | (18) MEASUREMENT |
+|---------------------------------|-----------------------|----------------------------------------|------------------|-----------------|
+| SAID TO CONTAIN                 | 123                   | COFFEE CUP                             | 1791 KG          | 9.69 M3         |
+| CARTON(S)                       |                       |                                        |                  |                 |
+
+CONTAINER SEALS TYPE WEIGHT(KG) VOLUME(M3) PACKAGES MODE  
+40HC 1791 9.69 123 CTN CFS/CFS  
+123 CTN - 1791 KG - GEN - COFFEE CUP
+
+SHIPPED ON BOARD 24-Jan-26  
+FREIGHT COLLECT
+
+| (19) CARRIER’S RECEIPT: Total number of containers or packages received by Carrier: ONE HUNDRED AND TWENTY THREE CARTON(S) |
+|----------------------------------------------------------------------------------------------------------------------------|
+
+| (20) FREIGHT CHARGES PAYABLE AT: |
+|----------------------------------|
+| GDANSK, POLAND                   |
+
+RECEIVED by the Carrier from the Shipper, as far as ascertained by reasonable means of checking, in apparent good  
+order and condition unless otherwise stated herein, the total number or quantity of Containers or other packages  
+or units indicated in the box above entitled "Total No. of Containers or Packages Received by Carrier" for Carriage  
+from the Port of Loading (or the Place of Receipt, if mentioned above) to the Port of Discharge (or the Place of  
+Delivery, if mentioned above), such Carriage being always subject to the terms, rights, defences, provisions,  
+conditions, exceptions, limitations, and liberties hereof (INCLUDING ALL THOSE TERMS AND CONDITIONS ON THE  
+REVERSE SIDE HEREOF AND THOSE TERMS AND CONDITIONS CONTAINED IN THE CARRIER’S APPLICABLE TARIFF)
+
+In accepting this bill of lading, any local customs or privileges to the contrary notwithstanding, the Merchant  
+agrees to be bound by all Terms and Conditions stated herein whether written, printed, stamped or incorporated  
+on the face or reverse side hereof, as fully as if they were all signed by the Merchant.
+
+IN WITNESS WHEREOF the number of original Bills of Lading stated above have been signed and wherever one  
+original Bill of Lading has been surrendered any others shall be void.
+
+| FMC Org. No. 029536  |                        |
+|----------------------|------------------------|
+| (21) FREIGHT DETAILS,CHARGES, ETC. |           |
+|                          | (22) PREPAID | (23) COLLECT |
+|--------------------------|--------------|--------------|
+
+| (24) DECLARED CARGO VALUE | (25)NUMBER OF ORIGINAL BILLS OF LADING |
+|---------------------------|---------------------------------------|
+| NO DECLARED CARGO VALUE   | 3 (THREE)                             |
+
+| (26) PLACE AND DATE OF ISSUE OF B/L | (27) SIGNED FOR THE CARRIER, BY |
+|-------------------------------------|---------------------------------|
+| NINGBO 12-Mar-26                    | AS AGENT OF THE CARRIER         |
+|                                     | NINGBO HUAXIN TRADE CO., LTD.   |
+
+NINGBO HUAXIN TRADE CO., LTD  
+ROOM 501, BUILDING 9, HAISHU TECH PARK, NO.55  
+ZHONGSHAN RD., HAISHU DISTRICT, NINGBO CHINA  
++86-574-87112200 +86-574-8711220187112201
+
+VESTA TRADING LTD VESTA TRADING LTD. Vesta Trading Ltd  
+Vesta Trading LLC. VESTA TRADING LLC. VESTA TRADING LLC  
+SAKSAHANSKOHO STR., 42/7, KYIV, UKRAINE, 01033 KYIV, UKRAINE 01033  
+ANDRII KOVALENKO  
++380671234567 380671234567
+
+NORDIC FREIGHT SERVICES CHINA LIMITED NINGBO BRANCH   
+NORDIC FREIGHT SERVICES CHINA LIMITED NINGBO BRANCH  
+NORDIC FREIGHT SERVICES POLAND SP. Z O.O.  
+NORDIC FREIGHT SERVICES INTERNATIONAL A/S  
+UNIT 15F, BLDG 3 NINGBO INTL CENTER, NO.88  
+HEJI ROAD, YINZHOU DISTRICT, YINZHOU  
+SWIETOJANSKA 12, TOWER B, 5TH FLOOR SWIETOJANSKA 12, TOWER B, 5  
+81-368 GDYNIA  
++48 58 770 22 00  
+S26SNG20033441 26NG20033441
+MSKU7234567 CN5599221  
+COSCO FORTUNE, 718E 718E
