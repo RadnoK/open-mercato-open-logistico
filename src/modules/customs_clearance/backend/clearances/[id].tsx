@@ -1,0 +1,713 @@
+"use client"
+import * as React from 'react'
+import { Page, PageHeader, PageBody } from '@open-mercato/ui/backend/Page'
+import { Button } from '@open-mercato/ui/primitives/button'
+import { Badge } from '@open-mercato/ui/primitives/badge'
+import { Spinner } from '@open-mercato/ui/primitives/spinner'
+import { LoadingMessage, ErrorMessage } from '@open-mercato/ui/backend/detail'
+import { flash } from '@open-mercato/ui/backend/FlashMessages'
+import { apiCall } from '@open-mercato/ui/backend/utils/apiCall'
+import { useT } from '@open-mercato/shared/lib/i18n/context'
+import { useRouter } from 'next/navigation'
+import { cn } from '@open-mercato/shared/lib/utils'
+import { FileText, CheckCircle, XCircle, AlertTriangle, Search, ChevronDown, Trash2 } from 'lucide-react'
+
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+type ClearanceStatus = 'draft' | 'parsing' | 'parsed' | 'verified' | 'classifying' | 'completed' | 'failed'
+
+type ClearanceDocument = {
+  id: string
+  documentType: 'bill_of_lading' | 'commercial_invoice' | 'packing_list'
+  attachmentId: string | null
+  rawText: string | null
+  extractedData: Record<string, unknown> | null
+  extractionErrors: string[] | null
+}
+
+type ConsistencyCheckResult = {
+  field: string
+  source1: string
+  source2: string
+  value1: string | number
+  value2: string | number
+  status: 'match' | 'mismatch' | 'warning'
+  tolerance?: string
+  message?: string
+}
+
+type HsCodeSuggestion = {
+  code: string
+  description: string
+  confidence: 'high' | 'medium' | 'low'
+  reasoning: string
+  dutyRate?: string
+}
+
+type ClearanceItem = {
+  id: string
+  description: string
+  descriptionPl: string | null
+  quantity: number | null
+  unitPrice: number | null
+  totalValue: number | null
+  currency: string | null
+  grossWeight: number | null
+  netWeight: number | null
+  hsCodeSuggestions: HsCodeSuggestion[] | null
+  selectedHsCode: string | null
+  selectedHsDescription: string | null
+}
+
+type ClearanceRequest = {
+  id: string
+  title: string
+  status: ClearanceStatus
+  consistencyReport: ConsistencyCheckResult[] | null
+  documents: ClearanceDocument[]
+  items: ClearanceItem[]
+  created_at: string
+}
+
+// ─── Status Badge ────────────────────────────────────────────────────────────
+
+const statusVariant: Record<ClearanceStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+  draft: 'outline',
+  parsing: 'secondary',
+  parsed: 'secondary',
+  verified: 'default',
+  classifying: 'secondary',
+  completed: 'default',
+  failed: 'destructive',
+}
+
+// ─── Tab Components ──────────────────────────────────────────────────────────
+
+function DocumentsTab({ documents }: { documents: ClearanceDocument[] }) {
+  const t = useT()
+  const docTypeLabels: Record<string, string> = {
+    bill_of_lading: t('customs_clearance.doctype.bill_of_lading', 'Bill of Lading'),
+    commercial_invoice: t('customs_clearance.doctype.commercial_invoice', 'Commercial Invoice'),
+    packing_list: t('customs_clearance.doctype.packing_list', 'Packing List'),
+  }
+
+  return (
+    <div className="space-y-6">
+      {documents.map((doc) => (
+        <div key={doc.id} className="rounded-lg border">
+          <div className="flex items-center gap-2 border-b bg-muted/50 px-4 py-3">
+            <FileText className="size-4" />
+            <h3 className="font-medium">{docTypeLabels[doc.documentType] || doc.documentType}</h3>
+          </div>
+          <div className="p-4">
+            {doc.rawText ? (
+              <pre className="max-h-64 overflow-auto rounded bg-muted/30 p-3 text-xs leading-relaxed">{doc.rawText}</pre>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('customs_clearance.detail.no_text', 'No extracted text available')}</p>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function ParsedDataTab({ documents }: { documents: ClearanceDocument[] }) {
+  const t = useT()
+  const docTypeLabels: Record<string, string> = {
+    bill_of_lading: t('customs_clearance.doctype.bill_of_lading', 'Bill of Lading'),
+    commercial_invoice: t('customs_clearance.doctype.commercial_invoice', 'Commercial Invoice'),
+    packing_list: t('customs_clearance.doctype.packing_list', 'Packing List'),
+  }
+
+  const renderValue = (value: unknown): React.ReactNode => {
+    if (value === null || value === undefined) return <span className="text-muted-foreground">—</span>
+    if (typeof value === 'object' && !Array.isArray(value)) {
+      return (
+        <div className="space-y-1 pl-4 border-l-2 border-muted">
+          {Object.entries(value as Record<string, unknown>).map(([k, v]) => (
+            <div key={k} className="flex gap-2">
+              <span className="text-xs font-medium text-muted-foreground min-w-[120px]">{k}:</span>
+              <span className="text-xs">{renderValue(v)}</span>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    if (Array.isArray(value)) {
+      return (
+        <div className="space-y-2">
+          {value.map((item, i) => (
+            <div key={i} className="rounded border p-2 text-xs">
+              {typeof item === 'object' ? renderValue(item) : String(item)}
+            </div>
+          ))}
+        </div>
+      )
+    }
+    return <span className="text-sm">{String(value)}</span>
+  }
+
+  return (
+    <div className="space-y-6">
+      {documents.map((doc) => (
+        <div key={doc.id} className="rounded-lg border">
+          <div className="flex items-center gap-2 border-b bg-muted/50 px-4 py-3">
+            <FileText className="size-4" />
+            <h3 className="font-medium">{docTypeLabels[doc.documentType] || doc.documentType}</h3>
+            {doc.extractionErrors && doc.extractionErrors.length > 0 && (
+              <Badge variant="destructive" className="ml-auto">
+                {doc.extractionErrors.length} {t('customs_clearance.detail.errors', 'errors')}
+              </Badge>
+            )}
+          </div>
+          <div className="p-4">
+            {doc.extractedData ? (
+              <div className="space-y-2">
+                {Object.entries(doc.extractedData).map(([key, value]) => (
+                  <div key={key} className="flex gap-4 border-b border-muted/50 pb-2 last:border-0">
+                    <span className="min-w-[180px] text-sm font-medium text-muted-foreground">{key}</span>
+                    <div className="flex-1">{renderValue(value)}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('customs_clearance.detail.no_data', 'No parsed data available')}</p>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function ConsistencyReportTable({ rows, title }: { rows: ConsistencyCheckResult[]; title: string }) {
+  const t = useT()
+
+  const statusIcon = (status: ConsistencyCheckResult['status']) => {
+    switch (status) {
+      case 'match': return <CheckCircle className="size-4 text-green-600" />
+      case 'mismatch': return <XCircle className="size-4 text-red-600" />
+      case 'warning': return <AlertTriangle className="size-4 text-yellow-600" />
+    }
+  }
+
+  if (rows.length === 0) return null
+
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold text-muted-foreground">{title}</h3>
+      <div className="rounded-lg border">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b bg-muted/50">
+              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.field', 'Field')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.source1', 'Source 1')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.value1', 'Value 1')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.source2', 'Source 2')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.consistency.value2', 'Value 2')}</th>
+              <th className="px-4 py-2 text-center font-medium">{t('customs_clearance.consistency.status', 'Status')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <React.Fragment key={i}>
+                <tr className={cn(
+                  'border-b last:border-0',
+                  row.status === 'mismatch' && 'bg-red-50 dark:bg-red-950/20',
+                  row.status === 'warning' && 'bg-yellow-50 dark:bg-yellow-950/20',
+                )}>
+                  <td className="px-4 py-2 font-medium">{row.field}</td>
+                  <td className="px-4 py-2 text-muted-foreground">{row.source1}</td>
+                  <td className={cn('px-4 py-2', row.status === 'mismatch' && 'font-semibold text-red-700 dark:text-red-400')}>{String(row.value1)}</td>
+                  <td className="px-4 py-2 text-muted-foreground">{row.source2}</td>
+                  <td className={cn('px-4 py-2', row.status === 'mismatch' && 'font-semibold text-red-700 dark:text-red-400')}>{String(row.value2)}</td>
+                  <td className="px-4 py-2 text-center">{statusIcon(row.status)}</td>
+                </tr>
+                {row.message && row.status !== 'match' && (
+                  <tr className={cn(
+                    row.status === 'mismatch' && 'bg-red-50 dark:bg-red-950/20',
+                    row.status === 'warning' && 'bg-yellow-50 dark:bg-yellow-950/20',
+                  )}>
+                    <td colSpan={6} className={cn(
+                      'px-4 pb-2 text-xs',
+                      row.status === 'mismatch' ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground',
+                    )}>
+                      {row.message}
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function ConsistencyTab({ report }: { report: ConsistencyCheckResult[] | null }) {
+  const t = useT()
+
+  if (!report || report.length === 0) {
+    return (
+      <p className="py-8 text-center text-muted-foreground">
+        {t('customs_clearance.detail.no_report', 'Consistency report not yet available')}
+      </p>
+    )
+  }
+
+  const counts = {
+    match: report.filter((r) => r.status === 'match').length,
+    mismatch: report.filter((r) => r.status === 'mismatch').length,
+    warning: report.filter((r) => r.status === 'warning').length,
+  }
+
+  // Separate header-level checks from item-level checks
+  const headerFields = new Set([
+    'Total Gross Weight (kg)',
+    'Total Net Weight (kg)',
+    'Total Packages',
+    'Shipper / Seller Name',
+    'Consignee / Buyer Name',
+  ])
+  const headerRows = report.filter((r) => headerFields.has(r.field))
+  const itemRows = report.filter((r) => !headerFields.has(r.field))
+
+  // Sort: mismatches first, then warnings, then matches
+  const statusOrder = { mismatch: 0, warning: 1, match: 2 }
+  const sortByStatus = (a: ConsistencyCheckResult, b: ConsistencyCheckResult) =>
+    statusOrder[a.status] - statusOrder[b.status]
+  headerRows.sort(sortByStatus)
+  itemRows.sort(sortByStatus)
+
+  return (
+    <div className="space-y-6">
+      {/* Summary banner */}
+      {counts.mismatch > 0 ? (
+        <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900 dark:bg-red-950/30">
+          <XCircle className="size-5 text-red-600" />
+          <p className="text-sm font-medium text-red-800 dark:text-red-300">
+            {t('customs_clearance.consistency.mismatch_banner', '{count} discrepancies found — review before proceeding').replace('{count}', String(counts.mismatch))}
+          </p>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 dark:border-green-900 dark:bg-green-950/30">
+          <CheckCircle className="size-5 text-green-600" />
+          <p className="text-sm font-medium text-green-800 dark:text-green-300">
+            {t('customs_clearance.consistency.all_match_banner', 'All cross-document checks passed')}
+          </p>
+        </div>
+      )}
+
+      {/* Counters */}
+      <div className="flex gap-4">
+        <Badge variant="outline" className="gap-1">
+          <CheckCircle className="size-3 text-green-600" />
+          {counts.match} {t('customs_clearance.consistency.matches', 'matches')}
+        </Badge>
+        <Badge variant="outline" className="gap-1">
+          <XCircle className="size-3 text-red-600" />
+          {counts.mismatch} {t('customs_clearance.consistency.mismatches', 'mismatches')}
+        </Badge>
+        <Badge variant="outline" className="gap-1">
+          <AlertTriangle className="size-3 text-yellow-600" />
+          {counts.warning} {t('customs_clearance.consistency.warnings', 'warnings')}
+        </Badge>
+      </div>
+
+      {/* Header-level checks */}
+      <ConsistencyReportTable
+        rows={headerRows}
+        title={t('customs_clearance.consistency.header_checks', 'Document-Level Checks')}
+      />
+
+      {/* Item-level checks */}
+      <ConsistencyReportTable
+        rows={itemRows}
+        title={t('customs_clearance.consistency.item_checks', 'Item-Level Checks')}
+      />
+    </div>
+  )
+}
+
+function HsClassificationTab({ items, clearanceId, onComplete }: { items: ClearanceItem[]; clearanceId: string; onComplete: () => void }) {
+  const t = useT()
+  const [loadingItem, setLoadingItem] = React.useState<string | null>(null)
+  const [expandedItem, setExpandedItem] = React.useState<string | null>(null)
+  const [localItems, setLocalItems] = React.useState(items)
+
+  const handleSearch = async (itemId: string) => {
+    setLoadingItem(itemId)
+    // TODO: Replace with real API call
+    // const result = await apiCall(`/api/customs-clearance/clearances/${clearanceId}/isztar/${itemId}`)
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    setLocalItems((prev) =>
+      prev.map((item) =>
+        item.id === itemId
+          ? {
+              ...item,
+              hsCodeSuggestions: [
+                { code: '8703230090', description: 'Motor cars - cylinder capacity > 1500 cm3 but <= 3000 cm3', confidence: 'high' as const, reasoning: 'Based on engine displacement', dutyRate: '10%' },
+                { code: '8703240090', description: 'Motor cars - cylinder capacity > 3000 cm3', confidence: 'low' as const, reasoning: 'Alternative if engine exceeds 3.0L', dutyRate: '10%' },
+              ],
+            }
+          : item,
+      ),
+    )
+    setLoadingItem(null)
+    setExpandedItem(itemId)
+  }
+
+  const handleSelect = async (itemId: string, suggestion: HsCodeSuggestion) => {
+    const res = await apiCall<{ error?: string }>(
+      `/api/customs_clearance/clearances/${clearanceId}/items/${itemId}/hs-code`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hsCode: suggestion.code, hsDescription: suggestion.description }),
+      },
+      { fallback: null },
+    )
+    if (!res.ok) {
+      flash(res.result?.error || t('customs_clearance.hs.select_error', 'Failed to save HS code'), 'error')
+      return
+    }
+    setLocalItems((prev) =>
+      prev.map((item) =>
+        item.id === itemId
+          ? { ...item, selectedHsCode: suggestion.code, selectedHsDescription: suggestion.description }
+          : item,
+      ),
+    )
+    flash(t('customs_clearance.hs.selected', 'HS code selected'), 'success')
+  }
+
+  const allClassified = localItems.every((item) => item.selectedHsCode)
+  const [completing, setCompleting] = React.useState(false)
+
+  const handleComplete = async () => {
+    setCompleting(true)
+    const res = await apiCall<{ error?: string }>(
+      `/api/customs_clearance/clearances/${clearanceId}/complete`,
+      { method: 'POST' },
+      { fallback: null },
+    )
+    if (!res.ok) {
+      flash(res.result?.error || t('customs_clearance.complete.error', 'Failed to complete classification'), 'error')
+      setCompleting(false)
+      return
+    }
+    flash(t('customs_clearance.complete.success', 'Classification completed'), 'success')
+    setCompleting(false)
+    onComplete()
+  }
+
+  const confidenceBadge = (confidence: string) => {
+    const variant = confidence === 'high' ? 'default' : confidence === 'medium' ? 'secondary' : 'outline'
+    return <Badge variant={variant}>{confidence}</Badge>
+  }
+
+  return (
+    <div className="space-y-4">
+      {localItems.map((item) => (
+        <div key={item.id} className="rounded-lg border">
+          <div
+            className="flex cursor-pointer items-center gap-3 px-4 py-3"
+            onClick={() => setExpandedItem(expandedItem === item.id ? null : item.id)}
+          >
+            {item.selectedHsCode ? (
+              <CheckCircle className="size-5 shrink-0 text-green-600" />
+            ) : (
+              <div className="size-5 shrink-0 rounded-full border-2 border-muted-foreground/30" />
+            )}
+            <div className="flex-1">
+              <p className="font-medium">{item.description}</p>
+              {item.descriptionPl && (
+                <p className="text-xs text-muted-foreground">PL: {item.descriptionPl}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {item.quantity} {t('customs_clearance.hs.pcs', 'pcs')} · {item.totalValue} {item.currency} · {item.grossWeight} kg
+              </p>
+            </div>
+            {item.selectedHsCode && (
+              <Badge variant="default" className="font-mono">{item.selectedHsCode}</Badge>
+            )}
+            <ChevronDown className={cn('size-4 transition-transform', expandedItem === item.id && 'rotate-180')} />
+          </div>
+
+          {expandedItem === item.id && (
+            <div className="border-t px-4 py-3">
+              {!item.hsCodeSuggestions && loadingItem !== item.id && (
+                <Button type="button" variant="outline" size="sm" onClick={() => handleSearch(item.id)}>
+                  <Search className="size-4" />
+                  {t('customs_clearance.hs.search', 'Search ISZTAR4')}
+                </Button>
+              )}
+
+              {loadingItem === item.id && (
+                <div className="flex items-center gap-2 py-4">
+                  <Spinner />
+                  <span className="text-sm text-muted-foreground">{t('customs_clearance.hs.searching', 'Searching ISZTAR4...')}</span>
+                </div>
+              )}
+
+              {item.hsCodeSuggestions && (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t('customs_clearance.hs.suggestions', 'Suggested HS Codes')}
+                  </p>
+                  {item.hsCodeSuggestions.map((suggestion) => (
+                    <div
+                      key={suggestion.code}
+                      className={cn(
+                        'flex cursor-pointer items-center gap-3 rounded border p-3 transition-colors hover:bg-muted/50',
+                        item.selectedHsCode === suggestion.code && 'border-primary bg-primary/5',
+                      )}
+                      onClick={() => handleSelect(item.id, suggestion)}
+                    >
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-sm font-medium">{suggestion.code}</span>
+                          {confidenceBadge(suggestion.confidence)}
+                          {suggestion.dutyRate && (
+                            <span className="text-xs text-muted-foreground">
+                              {t('customs_clearance.hs.duty', 'Duty')}: {suggestion.dutyRate}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-sm">{suggestion.description}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">{suggestion.reasoning}</p>
+                      </div>
+                      {item.selectedHsCode === suggestion.code && (
+                        <CheckCircle className="size-5 shrink-0 text-primary" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      ))}
+
+      <div className="border-t pt-4">
+        <div className="mb-4 rounded-lg border">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b bg-muted/50">
+                <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.hs.item', 'Item')}</th>
+                <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.hs.hs_code', 'HS Code')}</th>
+                <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.hs.description', 'Description')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {localItems.map((item) => (
+                <tr key={item.id} className="border-b last:border-0">
+                  <td className="px-4 py-2">{item.description}</td>
+                  <td className="px-4 py-2 font-mono">{item.selectedHsCode || '—'}</td>
+                  <td className="px-4 py-2 text-muted-foreground">{item.selectedHsDescription || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex justify-end">
+          <Button type="button" disabled={!allClassified || completing} onClick={handleComplete}>
+            {completing && <Spinner />}
+            {t('customs_clearance.hs.complete', 'Complete Classification')}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Tabs ────────────────────────────────────────────────────────────────────
+
+type TabId = 'documents' | 'parsed' | 'consistency' | 'classification'
+
+const TABS: { id: TabId; labelKey: string; defaultLabel: string }[] = [
+  { id: 'documents', labelKey: 'customs_clearance.tabs.documents', defaultLabel: 'Documents' },
+  { id: 'parsed', labelKey: 'customs_clearance.tabs.parsed', defaultLabel: 'Parsed Data' },
+  { id: 'consistency', labelKey: 'customs_clearance.tabs.consistency', defaultLabel: 'Consistency Report' },
+  { id: 'classification', labelKey: 'customs_clearance.tabs.classification', defaultLabel: 'HS Classification' },
+]
+
+// ─── Main Page ───────────────────────────────────────────────────────────────
+
+/** Map snake_case API response to camelCase frontend types */
+function mapApiResponse(raw: Record<string, unknown>): ClearanceRequest {
+  return {
+    id: raw.id as string,
+    title: raw.title as string,
+    status: raw.status as ClearanceStatus,
+    created_at: raw.created_at as string,
+    consistencyReport: (raw.consistency_report as ConsistencyCheckResult[] | null) ?? null,
+    documents: ((raw.documents as Record<string, unknown>[]) ?? []).map((d) => ({
+      id: d.id as string,
+      documentType: d.document_type as ClearanceDocument['documentType'],
+      attachmentId: (d.attachment_id as string) ?? null,
+      rawText: (d.raw_text as string) ?? null,
+      extractedData: (d.extracted_data as Record<string, unknown>) ?? null,
+      extractionErrors: (d.extraction_errors as string[]) ?? null,
+    })),
+    items: ((raw.items as Record<string, unknown>[]) ?? []).map((i) => ({
+      id: i.id as string,
+      description: i.description as string,
+      descriptionPl: (i.description_pl as string) ?? null,
+      quantity: i.quantity != null ? Number(i.quantity) : null,
+      unitPrice: i.unit_price != null ? Number(i.unit_price) : null,
+      totalValue: i.total_value != null ? Number(i.total_value) : null,
+      currency: (i.currency as string) ?? null,
+      grossWeight: i.gross_weight != null ? Number(i.gross_weight) : null,
+      netWeight: i.net_weight != null ? Number(i.net_weight) : null,
+      hsCodeSuggestions: (i.hs_code_suggestions as HsCodeSuggestion[]) ?? null,
+      selectedHsCode: (i.selected_hs_code as string) ?? null,
+      selectedHsDescription: (i.selected_hs_description as string) ?? null,
+    })),
+  }
+}
+
+export default function ClearanceDetailPage({ params }: { params: { id: string } }) {
+  const t = useT()
+  const router = useRouter()
+  const [activeTab, setActiveTab] = React.useState<TabId>('documents')
+  const [data, setData] = React.useState<ClearanceRequest | null>(null)
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+  const [parsing, setParsing] = React.useState(false)
+
+  const loadData = React.useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    const res = await apiCall<Record<string, unknown>>(
+      `/api/customs_clearance/clearances/${params.id}`,
+      { method: 'GET' },
+      { fallback: null },
+    )
+    if (!res.ok || !res.result) {
+      setError(t('customs_clearance.detail.load_error', 'Failed to load clearance request'))
+      setLoading(false)
+      return
+    }
+    setData(mapApiResponse(res.result))
+    setLoading(false)
+  }, [params.id, t])
+
+  React.useEffect(() => { loadData() }, [loadData])
+
+  const handleParse = async () => {
+    setParsing(true)
+    const res = await apiCall<{ id?: string; status?: string; error?: string }>(
+      `/api/customs_clearance/clearances/${params.id}/parse`,
+      { method: 'POST' },
+      { fallback: null },
+    )
+    if (!res.ok) {
+      flash(res.result?.error || t('customs_clearance.parse.error', 'Failed to parse documents'), 'error')
+      setParsing(false)
+      return
+    }
+    flash(t('customs_clearance.parse.success', 'Documents parsed successfully'), 'success')
+    setParsing(false)
+    await loadData()
+  }
+
+  const handleDelete = async () => {
+    if (!window.confirm(t('customs_clearance.delete.confirm', 'Are you sure you want to delete this clearance request?'))) return
+    const res = await apiCall<{ error?: string }>(
+      `/api/customs_clearance/clearances?id=${params.id}`,
+      { method: 'DELETE' },
+      { fallback: null },
+    )
+    if (!res.ok) {
+      flash(res.result?.error || t('customs_clearance.delete.error', 'Failed to delete'), 'error')
+      return
+    }
+    flash(t('customs_clearance.delete.success', 'Clearance deleted'), 'success')
+    router.push('/backend/customs_clearance')
+  }
+
+  if (loading) {
+    return (
+      <Page>
+        <PageHeader title={t('customs_clearance.detail.title', 'Clearance Detail')} />
+        <PageBody><LoadingMessage label={t('customs_clearance.detail.loading', 'Loading clearance...')} /></PageBody>
+      </Page>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <Page>
+        <PageHeader title={t('customs_clearance.detail.title', 'Clearance Detail')} />
+        <PageBody><ErrorMessage label={error || t('customs_clearance.detail.not_found', 'Clearance request not found')} /></PageBody>
+      </Page>
+    )
+  }
+
+  return (
+    <Page>
+      <PageHeader
+        title={data.title}
+        actions={
+          <div className="flex items-center gap-3">
+            <Badge variant={statusVariant[data.status]}>
+              {t(`customs_clearance.status.${data.status}`, data.status)}
+            </Badge>
+            {data.status === 'draft' && (
+              <Button type="button" disabled={parsing} onClick={handleParse}>
+                {parsing && <Spinner />}
+                {t('customs_clearance.actions.parse', 'Parse Documents')}
+              </Button>
+            )}
+            <Button type="button" variant="destructive" size="sm" onClick={handleDelete}>
+              <Trash2 className="size-4" />
+              {t('customs_clearance.actions.delete', 'Delete')}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => router.push('/backend/customs_clearance')}>
+              {t('customs_clearance.actions.back', 'Back to list')}
+            </Button>
+          </div>
+        }
+      />
+      <PageBody>
+        <div className="space-y-6">
+          <div className="flex gap-1 border-b">
+            {TABS.map((tab) => (
+              <Button
+                key={tab.id}
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={cn(
+                  'h-auto rounded-none border-b-2 px-4 py-2 hover:bg-transparent',
+                  activeTab === tab.id
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground',
+                )}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {t(tab.labelKey, tab.defaultLabel)}
+              </Button>
+            ))}
+          </div>
+
+          {activeTab === 'documents' && <DocumentsTab documents={data.documents} />}
+          {activeTab === 'parsed' && <ParsedDataTab documents={data.documents} />}
+          {activeTab === 'consistency' && <ConsistencyTab report={data.consistencyReport} />}
+          {activeTab === 'classification' && <HsClassificationTab items={data.items} clearanceId={data.id} onComplete={loadData} />}
+        </div>
+      </PageBody>
+    </Page>
+  )
+}
+
+export const metadata = {
+  pageTitle: 'Clearance Detail',
+  requireAuth: true,
+  requireFeatures: ['customs_clearance.view'],
+  navHidden: true,
+}

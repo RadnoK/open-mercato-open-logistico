@@ -11,6 +11,7 @@ node_modules
 # Next.js
 .next/
 out/
+next-env.d.ts
 
 # Build outputs
 dist/
@@ -51,7 +52,7 @@ yarn-error.log*
 .cursor/mcp.json
 .claude/settings.local.json
 
-# Runtime data
+# Runtime data & storage
 data/
 storage/
 

@@ -1735,7 +1735,7 @@ __metadata:
     "@open-mercato/shared": 0.4.10
     "@open-mercato/ui": 0.4.10
     zod: ">=3.23.0"
-  checksum: 10c0/de397b32767dcc63abe0074c301caf155b3cf6a7523fef5152fae9f47bbd99862c620bf944bf09b4f611772f59a05f842902885d137e667b62a43948bfe159ed
+  checksum: 10c0/174e8cde44e540565c94a6e85a4bedf0b312c218afc1de6e0f3bb30162e63ec41419b5a3b8b9c1be59e3995353bc935587879d3b7873e8134742b1cab1cf7eb9
   languageName: node
   linkType: hard
 
@@ -1767,7 +1767,7 @@ __metadata:
     "@mikro-orm/postgresql": ^6.6.2
     "@open-mercato/shared": 0.4.10
     react: ^19.0.0
-  checksum: 10c0/c10dec3ff088f61d0e4e0b3f983ceb222023cdce5b8a0c1f9751427e52496c4dce8a9a4a2617b693dd64dbf58d195d3d588f02ff437b0b756778c93ebefd9c73
+  checksum: 10c0/9e0bf6eb198986d7b027b1ca5c7e957c7941dd8aad3abf04f856586d2fe9d1ffb9d8fd8685857bca4c317500256bfa6c86a5bd5c8d858a5df97d67add26b1cdb
   languageName: node
   linkType: hard
 
@@ -1787,7 +1787,7 @@ __metadata:
     "@open-mercato/shared": 0.4.10
   bin:
     mercato: bin/mercato
-  checksum: 10c0/555267baf7cebd29bdc7247e016e35845c34033b638166c2d0d149d721ff95b3cf69b169216cd67abf983b4ab91a061747164b9149b92249ea5b7d6869ba6e08
+  checksum: 10c0/10fabb59f5b3e5cfaae9a73a99f62e0082f39b2e9a12466b26768edf255d9624e9bf20b17ab82331a21304aca92a2102fcd05de93ad06b31e353d9faac6baa21
   languageName: node
   linkType: hard
 
@@ -1815,7 +1815,7 @@ __metadata:
     ts-pattern: "npm:^5.0.0"
   peerDependencies:
     "@open-mercato/shared": 0.4.10
-  checksum: 10c0/d0de62817acdcbaea6981f47e1b5f2830ddcdc41deba777dc07145269f3b1559c01dc2a8e8963de9c267a3ab6eb0a454f48cacb3a9371879fcc95b38f8e4a649
+  checksum: 10c0/28fd15098456de130c34b9f436fec0b5fafc9be6d5b589bd297a6b04718a7b9fc309d776ea838863c02c03f6c689b1e61f9cd52247cbd07fc5edfd801ea61dfa
   languageName: node
   linkType: hard
 
@@ -1844,7 +1844,7 @@ __metadata:
     "@mikro-orm/postgresql": ^6.5.9
     "@open-mercato/shared": 0.4.10
     react: ^19.0.0
-  checksum: 10c0/2486de41271b1a9e111dc2e229ff1201cd04c127e657eaed307dfd8b3295b8e4f76ea1e3a81efc3081a6cfdf232f03a0e408292b8c051191aabe84b7bea37d58
+  checksum: 10c0/ca9bf3a0c284172309e7d833f67f6f79d11484cc6b5969be7c4fc074a510353391633c08c01d55915593d207a08d0989b75d99f3100b680e38b14d103c51279d
   languageName: node
   linkType: hard
 
@@ -1853,7 +1853,7 @@ __metadata:
   resolution: "@open-mercato/onboarding@npm:0.4.10"
   peerDependencies:
     "@open-mercato/shared": 0.4.10
-  checksum: 10c0/b72f1fdd9088692bf096112f4f961481f2fce60b91aa7b98bf73913b6c6edca297a8597a6ae4fcaf0b22d58a797bec32669ad2137dbf317dbd35a864e6130b31
+  checksum: 10c0/748c9a5dfac5262e54e192976720ca840c39ca1cf12faad0c93a83204032d893365e0e9476e8b5d362ff37246d831d3d4fa050a25f2ff8ff50180bcf289012b8
   languageName: node
   linkType: hard
 
@@ -1887,7 +1887,7 @@ __metadata:
       optional: true
     ioredis:
       optional: true
-  checksum: 10c0/30dbc53e18f38830cf2a412dc0a83a375c0f96ccff6ec21f82a462de9e7097e85644018fdeccc4ba40be86d1ccb393cbb78e486edc5f48349096ed24932bc75c
+  checksum: 10c0/46328311112371d09db5180291f7c9a07aca8b227bd4c3e8bce1b7058c6b4a26764d9aa4d94a77b1d272bbee386d179d81a5b8b55941ad87df84687d35b34f6e
   languageName: node
   linkType: hard
 
@@ -1934,7 +1934,7 @@ __metadata:
     "@open-mercato/shared": 0.4.10
     react: ^19.0.0
     react-dom: ^19.0.0
-  checksum: 10c0/86577e54ed2e859e33291ae42229a0a22d8d7bd84c73e3c5863ceae41f98ba192f53c3599043ea34523968c20a86cdac923441f57988aa9482e33f0c5008098c
+  checksum: 10c0/9f3d67d74ab49bc8f25cb678ae009be98661d0321b782467728b72623b5a1ae76d9def2240c81bca3cc41abd239608029923314b9e06372d50bc54b53d602cea
   languageName: node
   linkType: hard
 
@@ -1968,7 +1968,7 @@ __metadata:
     "@open-mercato/shared": 0.4.10
     react: ^19.0.0
     react-dom: ^19.0.0
-  checksum: 10c0/539aaf8c9b2dbd3f5219ddaf5cca4f35125aa10915b1e2324175f17b25c6b4b21f0c4f3b8dad2ee0ba23e5942b0ea178a40bc9c7cee96f97e71e9ae6bd5db755
+  checksum: 10c0/349d74f81838a7a1e9644316c69f8ff32bf947e7619f217931de0c033693923f0c161372c62b6ff910034d43cb90062f8fbba2ad3ecbd49b6dc91888ff5cdd87
   languageName: node
   linkType: hard
 
@@ -8902,6 +8902,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"isolated-vm@npm:^6.1.2":
+  version: 6.1.2
+  resolution: "isolated-vm@npm:6.1.2"
+  dependencies:
+    node-gyp: "npm:latest"
+    node-gyp-build: "npm:^4.8.4"
+  checksum: 10c0/2209032b8296e6af49250f7e04ab904e9c331bbbf1bdf8eeca78e32ed6bd98c84ced42b785127f0f2828a1c5e66d82cb2bf1459e973620e19b485c5a00252e98
+  languageName: node
+  linkType: hard
+
 "iterator.prototype@npm:^1.1.5":
   version: 1.1.5
   resolution: "iterator.prototype@npm:1.1.5"
@@ -9886,6 +9896,7 @@ __metadata:
     eslint-config-next: "npm:16.0.7"
     husky: "npm:^9.1.7"
     ioredis: "npm:^5.8.2"
+    isolated-vm: "npm:^6.1.2"
     lint-staged: "npm:^16.4.0"
     lucide-react: "npm:^0.556.0"
     newrelic: "npm:^13.7.0"
@@ -10788,7 +10799,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"node-gyp-build@npm:^4.8.1":
+"node-gyp-build@npm:^4.8.1, node-gyp-build@npm:^4.8.4":
   version: 4.8.4
   resolution: "node-gyp-build@npm:4.8.4"
   bin:

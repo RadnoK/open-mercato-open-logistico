@@ -46,33 +46,28 @@ type EmbeddingModel = ReturnType<ReturnType<typeof createOpenAI>['textEmbeddingM
 // ---------------------------------------------------------------------------
 
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
-const DEFAULT_CHAT_MODEL = 'openai/gpt-4.1'
+const DEFAULT_MODEL = 'openai/gpt-4.1'
 
 /**
- * Lazily creates the OpenRouter provider. Not cached at module level so
- * tests can mutate `process.env` between calls via `jest.resetModules()`.
+ * Lazily creates the OpenRouter AI provider.
  */
-function getOpenRouterProvider() {
+function getProvider() {
   const apiKey = process.env.OPENROUTER_API_KEY
   if (!apiKey) {
     throw new Error(
-      'OPENROUTER_API_KEY is not set. Required for chat/structured-output calls. ' +
-        'Get a key at https://openrouter.ai/keys',
+      'No AI provider configured. Set OPENROUTER_API_KEY.',
     )
   }
   return createOpenAI({ baseURL: OPENROUTER_BASE_URL, apiKey })
 }
 
 /**
- * Fails early when the chat provider is not configured. Call at boundary code
- * (API routes, workers) to get a readable error instead of an obscure
- * auth failure from the AI SDK.
+ * Fails early when no AI provider is configured.
  */
 export function assertChatConfigured(): void {
   if (!process.env.OPENROUTER_API_KEY) {
     throw new Error(
-      'OPENROUTER_API_KEY is not set. Required for chat/structured-output calls. ' +
-        'Get a key at https://openrouter.ai/keys',
+      'No AI provider configured. Set OPENROUTER_API_KEY.',
     )
   }
 }
@@ -91,8 +86,8 @@ export function assertChatConfigured(): void {
  *   })
  */
 export function getChatModel(): LanguageModel {
-  const modelId = process.env.OPENROUTER_MODEL || DEFAULT_CHAT_MODEL
-  return getOpenRouterProvider()(modelId)
+  const modelId = process.env.OPENROUTER_MODEL || DEFAULT_MODEL
+  return getProvider()(modelId)
 }
 
 /**
@@ -103,8 +98,8 @@ export function getClassificationModel(): LanguageModel {
   const modelId =
     process.env.OPENROUTER_CLASSIFICATION_MODEL ||
     process.env.OPENROUTER_MODEL ||
-    DEFAULT_CHAT_MODEL
-  return getOpenRouterProvider()(modelId)
+    DEFAULT_MODEL
+  return getProvider()(modelId)
 }
 
 /**
@@ -114,8 +109,8 @@ export function getParsingModel(): LanguageModel {
   const modelId =
     process.env.OPENROUTER_PARSING_MODEL ||
     process.env.OPENROUTER_MODEL ||
-    DEFAULT_CHAT_MODEL
-  return getOpenRouterProvider()(modelId)
+    DEFAULT_MODEL
+  return getProvider()(modelId)
 }
 
 /**
@@ -125,16 +120,19 @@ export function getRerankingModel(): LanguageModel {
   const modelId =
     process.env.OPENROUTER_RERANKING_MODEL ||
     process.env.OPENROUTER_MODEL ||
-    DEFAULT_CHAT_MODEL
-  return getOpenRouterProvider()(modelId)
+    DEFAULT_MODEL
+  return getProvider()(modelId)
 }
 
 /**
  * Model for cross-document item matching (OPE-98).
  */
 export function getMatchingModel(): LanguageModel {
-  const modelId = process.env.AI_GATEWAY_MATCHING_MODEL || process.env.OPENROUTER_MODEL || DEFAULT_CHAT_MODEL
-  return getOpenRouterProvider()(modelId)
+  const modelId =
+    process.env.OPENROUTER_MATCHING_MODEL ||
+    process.env.OPENROUTER_MODEL ||
+    DEFAULT_MODEL
+  return getProvider()(modelId)
 }
 
 // ---------------------------------------------------------------------------

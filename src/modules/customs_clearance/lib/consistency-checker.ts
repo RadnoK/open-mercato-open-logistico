@@ -458,6 +458,14 @@ export async function checkConsistency(
     0,
   ))
 
+  // Total packages: B/L vs Packing List (exact)
+  push(compareNumeric(
+    'Total Packages',
+    'Bill of Lading', billOfLading.totalPackages,
+    'Packing List', packingList.totalQuantity,
+    0,
+  ))
+
   // Total packages: B/L vs Commercial Invoice (exact)
   push(compareNumeric(
     'Total Packages',

@@ -6,3 +6,5 @@ export const metadata: ModuleInfo = {
   version: '0.1.0',
   description: 'Automates customs clearance document parsing, cross-validation, and HS code classification.',
 }
+
+export { features } from './acl'
