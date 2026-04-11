@@ -20,7 +20,7 @@ const { classifyDocument, classifyAndValidateSet } = await import('../document-c
 const BL_CLASSIFICATION: DocumentClassification = { documentType: 'bill_of_lading', confidence: 'high', reasoning: 'Contains B/L number, shipper, consignee' }
 const INV_CLASSIFICATION: DocumentClassification = { documentType: 'commercial_invoice', confidence: 'high', reasoning: 'Contains invoice number, items, totals' }
 const PL_CLASSIFICATION: DocumentClassification = { documentType: 'packing_list', confidence: 'high', reasoning: 'Contains packing details, weights, dimensions' }
-const UNKNOWN_CLASSIFICATION: DocumentClassification = { documentType: 'unknown', confidence: 'low', reasoning: 'Does not match any known document type' }
+const UNKNOWN_CLASSIFICATION: DocumentClassification = { documentType: 'unknown', confidence: 'medium', reasoning: 'Does not match any known document type' }
 
 beforeEach(() => {
   mockGenerateObject.mockReset()
@@ -139,6 +139,28 @@ describe('classifyAndValidateSet', () => {
     } catch (err) {
       expect(err).toBeInstanceOf(ClassificationError)
       expect((err as ClassificationError).code).toBe('duplicate_type')
+    }
+  })
+
+  it('throws ClassificationError with code low_confidence when confidence is low', async () => {
+    const LOW_CONF_BL: DocumentClassification = { documentType: 'bill_of_lading', confidence: 'low', reasoning: 'Uncertain match' }
+    let callIndex = 0
+    mockGenerateObject.mockImplementation(() => {
+      const classifications = [LOW_CONF_BL, INV_CLASSIFICATION, PL_CLASSIFICATION]
+      return Promise.resolve({ object: classifications[callIndex++] })
+    })
+
+    try {
+      await classifyAndValidateSet([
+        { attachmentId: 'att-1', rawText: 'Maybe BL text' },
+        { attachmentId: 'att-2', rawText: 'Invoice text' },
+        { attachmentId: 'att-3', rawText: 'PL text' },
+      ])
+      expect.fail('Should have thrown')
+    } catch (err) {
+      expect(err).toBeInstanceOf(ClassificationError)
+      expect((err as ClassificationError).code).toBe('low_confidence')
+      expect((err as ClassificationError).message).toContain('att-1')
     }
   })
 
