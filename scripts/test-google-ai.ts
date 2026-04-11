@@ -61,11 +61,17 @@ const TEST1_QUERIES: readonly string[] = [
 ]
 
 // Gemini model IDs. Flash is used for structured extraction. `gemini-2.5-flash`
-// is the current stable Flash model in the @ai-sdk/google type union.
-// `text-embedding-004` is the stable 768-dim embedding model (the SDK's typed
-// list also accepts `gemini-embedding-001` if needed).
+// is the current stable Flash model.
+//
+// Embedding model: Google deprecated `text-embedding-004` on the v1beta API;
+// calls now return 404 with "models/text-embedding-004 is not found for API
+// version v1beta". The current stable embedding model is `gemini-embedding-001`
+// (verified via `GET /v1beta/models?key=...` which lists 2 embedding-capable
+// models: gemini-embedding-001 and gemini-embedding-2-preview). Default dim
+// is 3072; supports shrinkage via the `outputDimensionality` parameter down
+// to 768 for pgvector compatibility (left to OPE-90 ingest worker).
 const FLASH_MODEL = 'gemini-2.5-flash'
-const EMBEDDING_MODEL = 'text-embedding-004'
+const EMBEDDING_MODEL = 'gemini-embedding-001'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -73,18 +79,6 @@ const EMBEDDING_MODEL = 'text-embedding-004'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SET1_BL_PDF = path.join(REPO_ROOT, 'docs', 'set1-bl.pdf')
-
-const loadPdfText = async (absPath: string): Promise<string> => {
-  const buf = await readFile(absPath)
-  // Import the internal module directly to skip pdf-parse's top-level debug
-  // harness which reads a bundled sample PDF when the package is imported via
-  // its default entry point.
-  // @ts-expect-error — pdf-parse has no types for the subpath export.
-  const mod = await import('pdf-parse/lib/pdf-parse.js')
-  const pdfParse = (mod.default ?? mod) as (b: Buffer) => Promise<{ text: string }>
-  const { text } = await pdfParse(buf)
-  return text
-}
 
 type HsRef = { code: string; description: string; vec: number[] }
 
@@ -160,15 +154,31 @@ const blSchema = z.object({
 export const runTest2Parsing = async (): Promise<void> => {
   sectionHeader('Test 2 — Gemini Flash structured Bill of Lading extraction')
 
-  const pdfText = await loadPdfText(SET1_BL_PDF)
-  console.log(`  Loaded ${SET1_BL_PDF} (${pdfText.length} chars)`)
+  // Pass the PDF directly to Gemini as a file part — it handles OCR + layout
+  // natively, and sidesteps pdf-parse (which crashes in Node 24 due to an
+  // ancient webpack-bundled pdfjs inside it).
+  const pdfBuf = await readFile(SET1_BL_PDF)
+  console.log(`  Loaded ${SET1_BL_PDF} (${pdfBuf.length} bytes)`)
 
   const result = await generateText({
     model: google(FLASH_MODEL),
     output: Output.object({ schema: blSchema }),
-    prompt:
-      'Extract Bill of Lading fields from this shipping document. Only populate fields you can find verbatim in the text; leave optional fields undefined when unsure.\n\n' +
-      pdfText,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'text',
+            text: 'Extract Bill of Lading fields from this shipping document. Only populate fields you can find verbatim in the document; leave optional fields undefined when unsure.',
+          },
+          {
+            type: 'file',
+            data: pdfBuf,
+            mediaType: 'application/pdf',
+          },
+        ],
+      },
+    ],
   })
 
   console.log('  Parsed BL:')
@@ -193,14 +203,23 @@ const blWithItemsSchema = blSchema.extend({
 export const runTest3FullPipeline = async (): Promise<void> => {
   sectionHeader('Test 3 — Full pipeline: parse PDF -> embed items -> rank HS codes')
 
-  const pdfText = await loadPdfText(SET1_BL_PDF)
+  const pdfBuf = await readFile(SET1_BL_PDF)
 
   const parsed = await generateText({
     model: google(FLASH_MODEL),
     output: Output.object({ schema: blWithItemsSchema }),
-    prompt:
-      'Extract Bill of Lading fields from this shipping document including a list of line items. Each item should have a free-text `description` and optional `quantity`.\n\n' +
-      pdfText,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'text',
+            text: 'Extract Bill of Lading fields from this shipping document including a list of line items. Each item should have a free-text `description` and optional `quantity`.',
+          },
+          { type: 'file', data: pdfBuf, mediaType: 'application/pdf' },
+        ],
+      },
+    ],
   })
 
   const items = parsed.output.items ?? []

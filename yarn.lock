@@ -77,6 +77,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@ai-sdk/google@npm:^3":
+  version: 3.0.61
+  resolution: "@ai-sdk/google@npm:3.0.61"
+  dependencies:
+    "@ai-sdk/provider": "npm:3.0.8"
+    "@ai-sdk/provider-utils": "npm:4.0.23"
+  peerDependencies:
+    zod: ^3.25.76 || ^4.1.8
+  checksum: 10c0/7ccbf54ebe1a506af91a35a6f77d52d35057aaee4775223503fa10a2b45fb9e76c1fc383bd2a9c48df768415b98534ca92902717bfd01114247dbf8168195ce2
+  languageName: node
+  linkType: hard
+
 "@ai-sdk/mistral@npm:^3.0.5":
   version: 3.0.30
   resolution: "@ai-sdk/mistral@npm:3.0.30"
@@ -11038,7 +11050,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "mercato-fresh-app@workspace:."
   dependencies:
-    "@ai-sdk/google": "npm:^2.0.0"
+    "@ai-sdk/google": "npm:^3"
     "@ai-sdk/openai": "npm:^2.0.80"
     "@mikro-orm/core": "npm:^6.6.2"
     "@mikro-orm/migrations": "npm:^6.6.2"
