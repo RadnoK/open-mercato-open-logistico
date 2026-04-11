@@ -73,11 +73,17 @@ const workflowDefinition = {
   transitions: [
     {
       transitionId: 'start_to_classify', transitionName: 'Begin Document Classification', fromStepId: 'start', toStepId: 'classify_documents', trigger: 'auto', priority: 100,
-      activities: [{
-        activityId: 'classify_docs', activityName: 'Classify Shipping Documents', activityType: 'EXECUTE_FUNCTION', async: true,
-        config: { functionName: 'customsClearance.classifyDocuments', args: { clearanceRequestId: '{{context.clearanceRequestId}}' } },
-        retryPolicy: { maxAttempts: 2, initialIntervalMs: 5000, backoffCoefficient: 2, maxIntervalMs: 30000 },
-      }],
+      activities: [
+        {
+          activityId: 'link_workflow', activityName: 'Link Workflow Instance', activityType: 'EXECUTE_FUNCTION',
+          config: { functionName: 'customsClearance.linkWorkflowInstance', args: { clearanceRequestId: '{{context.clearanceRequestId}}' } },
+        },
+        {
+          activityId: 'classify_docs', activityName: 'Classify Shipping Documents', activityType: 'EXECUTE_FUNCTION', async: true,
+          config: { functionName: 'customsClearance.classifyDocuments', args: { clearanceRequestId: '{{context.clearanceRequestId}}' } },
+          retryPolicy: { maxAttempts: 2, initialIntervalMs: 5000, backoffCoefficient: 2, maxIntervalMs: 30000 },
+        },
+      ],
     },
     { transitionId: 'classify_to_parse', transitionName: 'Classification Complete', fromStepId: 'classify_documents', toStepId: 'parse_documents', trigger: 'auto', priority: 100 },
     {
@@ -98,8 +104,8 @@ const workflowDefinition = {
     {
       transitionId: 'classify_to_end', transitionName: 'Classification Confirmed', fromStepId: 'classify_hs', toStepId: 'end', trigger: 'manual', priority: 100,
       activities: [{
-        activityId: 'emit_clearance_completed', activityName: 'Emit Clearance Completed Event', activityType: 'EMIT_EVENT', async: true,
-        config: { eventType: 'customs_clearance.clearance.completed', payload: { clearanceRequestId: '{{context.clearanceRequestId}}', completedBy: '{{task.completedBy}}', timestamp: '{{now}}' } },
+        activityId: 'complete_clearance', activityName: 'Mark Clearance Completed', activityType: 'EXECUTE_FUNCTION',
+        config: { functionName: 'customsClearance.completeClearance', args: { clearanceRequestId: '{{context.clearanceRequestId}}' } },
       }],
     },
   ],

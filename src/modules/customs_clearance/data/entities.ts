@@ -42,6 +42,9 @@ export class ClearanceRequest {
   @Property({ name: 'packing_list_attachment_id', type: 'uuid', nullable: true })
   packingListAttachmentId?: string | null
 
+  @Property({ name: 'workflow_instance_id', type: 'uuid', nullable: true })
+  workflowInstanceId?: string | null
+
   @Property({ name: 'consistency_report', type: 'jsonb', nullable: true })
   consistencyReport?: unknown | null
 
