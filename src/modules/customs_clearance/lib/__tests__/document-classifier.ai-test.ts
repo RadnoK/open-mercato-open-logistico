@@ -25,7 +25,7 @@ beforeAll(() => {
   }
 })
 
-describe('classifyDocument — real AI', () => {
+describe.concurrent('classifyDocument — real AI', () => {
   it.each(BILL_OF_LADING_SAMPLES.map((s) => [s.label, s.text]))(
     'classifies B/L: %s',
     async (_label, text) => {
