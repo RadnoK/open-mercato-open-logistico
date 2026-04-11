@@ -2,7 +2,51 @@ import { generateObject } from 'ai'
 import { getClassificationModelId, assertChatConfigured } from '../../../lib/ai-provider'
 import { documentClassificationSchema, type DocumentClassification } from '../data/validators'
 
-const SYSTEM_PROMPT = `You are a customs document classifier. Read the text of the uploaded document and decide which shipping document it is: Bill of Lading, Commercial Invoice, or Packing List. If none fit (e.g. it's a waybill, manifest, or unrelated file), return "unknown".`
+const SYSTEM_PROMPT = `You are a customs document classifier. Read the text of the uploaded document and decide which shipping document it is: Bill of Lading, Commercial Invoice, or Packing List. If none fit (e.g. it's a waybill, manifest, or unrelated file), return "unknown".
+
+Here are characteristic snippets for each document type:
+
+## Bill of Lading (B/L)
+Example snippet:
+"""
+BILL OF LADING No. MAEU-2024-HKG-0451
+Carrier: Maersk Line
+Shipper: Guangzhou Textile Co., Ltd.
+Consignee: To Order of Bank of Africa
+Port of Loading: Hong Kong (HKHKG)
+Port of Discharge: Mombasa (KEMBA)
+Container No: MSKU7294831 / 40' HC
+Shipped on Board: 2024-11-15
+"""
+Key signals: B/L number with carrier code prefix, shipper/consignee, port of loading/discharge, container numbers, "shipped on board" date.
+
+## Commercial Invoice
+Example snippet:
+"""
+COMMERCIAL INVOICE
+Invoice No: INV-2024-3892
+Date: 2024-11-10
+Seller: Guangzhou Textile Co., Ltd.
+Buyer: Kampala Garments Ltd.
+Item: 100% Cotton T-Shirts (HS 6109.10)
+Qty: 5,000 pcs | Unit Price: USD 2.40 | Total: USD 12,000.00
+Trade Terms: FOB Hong Kong
+Total Invoice Value: USD 12,000.00
+"""
+Key signals: unit prices, line totals, currency, seller/buyer, HS codes, trade terms (Incoterms), total invoice value.
+
+## Packing List
+Example snippet:
+"""
+PACKING LIST
+P/L No: PL-2024-3892
+Container: MSKU7294831
+Carton 1-50: 100 pcs each, 5,000 pcs total
+Net Weight per carton: 12.5 kg | Gross Weight: 13.2 kg
+Dimensions per carton: 60 x 40 x 35 cm
+Total Net Weight: 625.0 kg | Total Gross Weight: 660.0 kg
+"""
+Key signals: per-item or per-carton weights and dimensions, container numbers, carton counts, net/gross weight breakdowns.`
 
 export async function classifyDocument(rawText: string): Promise<DocumentClassification> {
   assertChatConfigured()
