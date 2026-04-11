@@ -4,7 +4,9 @@ import { Page, PageHeader, PageBody } from '@open-mercato/ui/backend/Page'
 import { Button } from '@open-mercato/ui/primitives/button'
 import { Badge } from '@open-mercato/ui/primitives/badge'
 import { Spinner } from '@open-mercato/ui/primitives/spinner'
+import { LoadingMessage, ErrorMessage } from '@open-mercato/ui/backend/detail'
 import { flash } from '@open-mercato/ui/backend/FlashMessages'
+import { apiCall } from '@open-mercato/ui/backend/utils/apiCall'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
 import { useRouter } from 'next/navigation'
 import { cn } from '@open-mercato/shared/lib/utils'
@@ -65,130 +67,6 @@ type ClearanceRequest = {
   documents: ClearanceDocument[]
   items: ClearanceItem[]
   created_at: string
-}
-
-// ─── Mock Data ───────────────────────────────────────────────────────────────
-
-const mockData: ClearanceRequest = {
-  id: '1',
-  title: 'B/L SZSY26010596',
-  status: 'classifying',
-  created_at: '2026-04-11T08:15:00Z',
-  documents: [
-    {
-      id: 'd1',
-      documentType: 'bill_of_lading',
-      attachmentId: 'att-1',
-      rawText: 'BILL OF LADING\nB/L No: SZSY26010596\nShipper: Zhongshan Auto Parts Co., Ltd\nConsignee: AutoParts Import Sp. z o.o.\nPort of Loading: Shenzhen, China\nPort of Discharge: Gdansk, Poland\nVessel: MSC ANNA\nTotal Packages: 3\nGross Weight: 12,450 kg\n\nContainer MSKU7294561:\n1x Used Toyota Corolla 2019 VIN: JTDKN3DU5A0123456 Engine: 2ZR-FAE-1234567\n1x Used Honda Civic 2020 VIN: 2HGFC2F53LH567890 Engine: K20C2-9876543',
-      extractedData: {
-        blNumber: 'SZSY26010596',
-        shipper: { name: 'Zhongshan Auto Parts Co., Ltd', address: 'Zhongshan, Guangdong, China' },
-        consignee: { name: 'AutoParts Import Sp. z o.o.', address: 'ul. Portowa 15, 80-225 Gdansk' },
-        vessel: 'MSC ANNA',
-        portOfLoading: 'Shenzhen, China',
-        portOfDischarge: 'Gdansk, Poland',
-        containers: [{ number: 'MSKU7294561', sealNumber: 'SL-82934', type: '40HC' }],
-        totalPackages: 3,
-        grossWeightKg: 12450,
-      },
-      extractionErrors: null,
-    },
-    {
-      id: 'd2',
-      documentType: 'commercial_invoice',
-      attachmentId: 'att-2',
-      rawText: 'COMMERCIAL INVOICE\nInvoice No: INV-2026-0412\nDate: 2026-04-01\nSeller: Zhongshan Auto Parts Co., Ltd\nBuyer: AutoParts Import Sp. z o.o.\nCurrency: USD\n\n1. Used Toyota Corolla 2019 - 1 pc - $8,500.00 - Gross: 1,250 kg\n2. Used Honda Civic 2020 - 1 pc - $9,200.00 - Gross: 1,180 kg\n3. Spare Parts Assorted - 50 pcs - $550.00/pc - $27,500.00 - Gross: 10,020 kg\n\nTotal: $45,200.00\nTotal Gross Weight: 12,450 kg',
-      extractedData: {
-        invoiceNumber: 'INV-2026-0412',
-        invoiceDate: '2026-04-01',
-        seller: { name: 'Zhongshan Auto Parts Co., Ltd', country: 'China' },
-        buyer: { name: 'AutoParts Import Sp. z o.o.' },
-        currency: 'USD',
-        items: [
-          { description: 'Used Toyota Corolla 2019', quantity: 1, unitPrice: 8500, totalAmount: 8500, grossWeightKg: 1250, vin: 'JTDKN3DU5A0123456' },
-          { description: 'Used Honda Civic 2020', quantity: 1, unitPrice: 9200, totalAmount: 9200, grossWeightKg: 1180, vin: '2HGFC2F53LH567890' },
-          { description: 'Spare Parts Assorted', quantity: 50, unitPrice: 550, totalAmount: 27500, grossWeightKg: 10020 },
-        ],
-        totalAmount: 45200,
-        totalGrossWeightKg: 12450,
-      },
-      extractionErrors: null,
-    },
-    {
-      id: 'd3',
-      documentType: 'packing_list',
-      attachmentId: 'att-3',
-      rawText: 'PACKING LIST\nSeller: Zhongshan Auto Parts Co., Ltd\nBuyer: AutoParts Import Sp. z o.o.\n\n1. Used Toyota Corolla 2019 - 1 pc - Gross: 1,250 kg - Net: 1,180 kg\n2. Used Honda Civic 2020 - 1 pc - Gross: 1,180 kg - Net: 1,120 kg\n3. Spare Parts Assorted - 50 pcs - Gross: 10,020 kg - Net: 9,800 kg\n\nTotal: 52 pcs\nTotal Gross: 12,450 kg\nTotal Net: 12,100 kg',
-      extractedData: {
-        seller: { name: 'Zhongshan Auto Parts Co., Ltd' },
-        buyer: { name: 'AutoParts Import Sp. z o.o.' },
-        items: [
-          { description: 'Used Toyota Corolla 2019', quantity: 1, grossWeightKg: 1250, netWeightKg: 1180 },
-          { description: 'Used Honda Civic 2020', quantity: 1, grossWeightKg: 1180, netWeightKg: 1120 },
-          { description: 'Spare Parts Assorted', quantity: 50, grossWeightKg: 10020, netWeightKg: 9800 },
-        ],
-        totalQuantity: 52,
-        totalGrossWeightKg: 12450,
-        totalNetWeightKg: 12100,
-      },
-      extractionErrors: null,
-    },
-  ],
-  consistencyReport: [
-    { field: 'Total Gross Weight (kg)', source1: 'Bill of Lading', source2: 'Packing List', value1: 12450, value2: 12450, status: 'match' },
-    { field: 'Total Gross Weight (kg)', source1: 'Bill of Lading', source2: 'Commercial Invoice', value1: 12450, value2: 12450, status: 'match' },
-    { field: 'Total Packages', source1: 'Bill of Lading', source2: 'Packing List', value1: 3, value2: 52, status: 'mismatch', message: 'B/L counts 3 packages but Packing List counts 52 individual items' },
-    { field: 'Sender / Shipper', source1: 'Bill of Lading', source2: 'Commercial Invoice', value1: 'Zhongshan Auto Parts Co., Ltd', value2: 'Zhongshan Auto Parts Co., Ltd', status: 'match' },
-    { field: 'Receiver / Consignee', source1: 'Bill of Lading', source2: 'Commercial Invoice', value1: 'AutoParts Import Sp. z o.o.', value2: 'AutoParts Import Sp. z o.o.', status: 'match' },
-    { field: 'Net Weight (kg)', source1: 'Packing List', source2: 'Commercial Invoice', value1: 12100, value2: '-', status: 'warning', message: 'Commercial Invoice does not specify total net weight' },
-  ],
-  items: [
-    {
-      id: 'item-1',
-      description: 'Used Toyota Corolla 2019',
-      descriptionPl: 'Uzywana Toyota Corolla 2019',
-      quantity: 1,
-      unitPrice: 8500,
-      totalValue: 8500,
-      currency: 'USD',
-      grossWeight: 1250,
-      netWeight: 1180,
-      hsCodeSuggestions: [
-        { code: '8703230090', description: 'Motor cars - cylinder capacity > 1500 cm3 but <= 3000 cm3', confidence: 'high', reasoning: 'Toyota Corolla with 1.8L engine falls in this range', dutyRate: '10%' },
-        { code: '8703240090', description: 'Motor cars - cylinder capacity > 3000 cm3', confidence: 'low', reasoning: 'Only if engine exceeds 3.0L', dutyRate: '10%' },
-      ],
-      selectedHsCode: '8703230090',
-      selectedHsDescription: 'Motor cars - cylinder capacity > 1500 cm3 but <= 3000 cm3',
-    },
-    {
-      id: 'item-2',
-      description: 'Used Honda Civic 2020',
-      descriptionPl: 'Uzywana Honda Civic 2020',
-      quantity: 1,
-      unitPrice: 9200,
-      totalValue: 9200,
-      currency: 'USD',
-      grossWeight: 1180,
-      netWeight: 1120,
-      hsCodeSuggestions: null,
-      selectedHsCode: null,
-      selectedHsDescription: null,
-    },
-    {
-      id: 'item-3',
-      description: 'Spare Parts Assorted',
-      descriptionPl: 'Czesci zamienne rozne',
-      quantity: 50,
-      unitPrice: 550,
-      totalValue: 27500,
-      currency: 'USD',
-      grossWeight: 10020,
-      netWeight: 9800,
-      hsCodeSuggestions: null,
-      selectedHsCode: null,
-      selectedHsDescription: null,
-    },
-  ],
 }
 
 // ─── Status Badge ────────────────────────────────────────────────────────────
@@ -384,7 +262,7 @@ function ConsistencyTab({ report }: { report: ConsistencyCheckResult[] | null })
   )
 }
 
-function HsClassificationTab({ items }: { items: ClearanceItem[] }) {
+function HsClassificationTab({ items, clearanceId, onComplete }: { items: ClearanceItem[]; clearanceId: string; onComplete: () => void }) {
   const t = useT()
   const [loadingItem, setLoadingItem] = React.useState<string | null>(null)
   const [expandedItem, setExpandedItem] = React.useState<string | null>(null)
@@ -430,6 +308,24 @@ function HsClassificationTab({ items }: { items: ClearanceItem[] }) {
   }
 
   const allClassified = localItems.every((item) => item.selectedHsCode)
+  const [completing, setCompleting] = React.useState(false)
+
+  const handleComplete = async () => {
+    setCompleting(true)
+    const res = await apiCall<{ error?: string }>(
+      `/api/customs_clearance/clearances/${clearanceId}/complete`,
+      { method: 'POST' },
+      { fallback: null },
+    )
+    if (!res.ok) {
+      flash(res.result?.error || t('customs_clearance.complete.error', 'Failed to complete classification'), 'error')
+      setCompleting(false)
+      return
+    }
+    flash(t('customs_clearance.complete.success', 'Classification completed'), 'success')
+    setCompleting(false)
+    onComplete()
+  }
 
   const confidenceBadge = (confidence: string) => {
     const variant = confidence === 'high' ? 'default' : confidence === 'medium' ? 'secondary' : 'outline'
@@ -542,7 +438,8 @@ function HsClassificationTab({ items }: { items: ClearanceItem[] }) {
         </div>
 
         <div className="flex justify-end">
-          <Button type="button" disabled={!allClassified}>
+          <Button type="button" disabled={!allClassified || completing} onClick={handleComplete}>
+            {completing && <Spinner />}
             {t('customs_clearance.hs.complete', 'Complete Classification')}
           </Button>
         </div>
@@ -564,14 +461,101 @@ const TABS: { id: TabId; labelKey: string; defaultLabel: string }[] = [
 
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
+/** Map snake_case API response to camelCase frontend types */
+function mapApiResponse(raw: Record<string, unknown>): ClearanceRequest {
+  return {
+    id: raw.id as string,
+    title: raw.title as string,
+    status: raw.status as ClearanceStatus,
+    created_at: raw.created_at as string,
+    consistencyReport: (raw.consistency_report as ConsistencyCheckResult[] | null) ?? null,
+    documents: ((raw.documents as Record<string, unknown>[]) ?? []).map((d) => ({
+      id: d.id as string,
+      documentType: d.document_type as ClearanceDocument['documentType'],
+      attachmentId: (d.attachment_id as string) ?? null,
+      rawText: (d.raw_text as string) ?? null,
+      extractedData: (d.extracted_data as Record<string, unknown>) ?? null,
+      extractionErrors: (d.extraction_errors as string[]) ?? null,
+    })),
+    items: ((raw.items as Record<string, unknown>[]) ?? []).map((i) => ({
+      id: i.id as string,
+      description: i.description as string,
+      descriptionPl: (i.description_pl as string) ?? null,
+      quantity: i.quantity != null ? Number(i.quantity) : null,
+      unitPrice: i.unit_price != null ? Number(i.unit_price) : null,
+      totalValue: i.total_value != null ? Number(i.total_value) : null,
+      currency: (i.currency as string) ?? null,
+      grossWeight: i.gross_weight != null ? Number(i.gross_weight) : null,
+      netWeight: i.net_weight != null ? Number(i.net_weight) : null,
+      hsCodeSuggestions: (i.hs_code_suggestions as HsCodeSuggestion[]) ?? null,
+      selectedHsCode: (i.selected_hs_code as string) ?? null,
+      selectedHsDescription: (i.selected_hs_description as string) ?? null,
+    })),
+  }
+}
+
 export default function ClearanceDetailPage({ params }: { params: { id: string } }) {
   const t = useT()
   const router = useRouter()
   const [activeTab, setActiveTab] = React.useState<TabId>('documents')
+  const [data, setData] = React.useState<ClearanceRequest | null>(null)
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+  const [parsing, setParsing] = React.useState(false)
 
-  // TODO: Replace with real API call
-  // const { data, loading, error } = useApiCall(`/api/customs-clearance/clearances/${params.id}`)
-  const data = mockData
+  const loadData = React.useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    const res = await apiCall<Record<string, unknown>>(
+      `/api/customs_clearance/clearances/${params.id}`,
+      { method: 'GET' },
+      { fallback: null },
+    )
+    if (!res.ok || !res.result) {
+      setError(t('customs_clearance.detail.load_error', 'Failed to load clearance request'))
+      setLoading(false)
+      return
+    }
+    setData(mapApiResponse(res.result))
+    setLoading(false)
+  }, [params.id, t])
+
+  React.useEffect(() => { loadData() }, [loadData])
+
+  const handleParse = async () => {
+    setParsing(true)
+    const res = await apiCall<{ id?: string; status?: string; error?: string }>(
+      `/api/customs_clearance/clearances/${params.id}/parse`,
+      { method: 'POST' },
+      { fallback: null },
+    )
+    if (!res.ok) {
+      flash(res.result?.error || t('customs_clearance.parse.error', 'Failed to parse documents'), 'error')
+      setParsing(false)
+      return
+    }
+    flash(t('customs_clearance.parse.success', 'Documents parsed successfully'), 'success')
+    setParsing(false)
+    await loadData()
+  }
+
+  if (loading) {
+    return (
+      <Page>
+        <PageHeader title={t('customs_clearance.detail.title', 'Clearance Detail')} />
+        <PageBody><LoadingMessage label={t('customs_clearance.detail.loading', 'Loading clearance...')} /></PageBody>
+      </Page>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <Page>
+        <PageHeader title={t('customs_clearance.detail.title', 'Clearance Detail')} />
+        <PageBody><ErrorMessage label={error || t('customs_clearance.detail.not_found', 'Clearance request not found')} /></PageBody>
+      </Page>
+    )
+  }
 
   return (
     <Page>
@@ -582,6 +566,12 @@ export default function ClearanceDetailPage({ params }: { params: { id: string }
             <Badge variant={statusVariant[data.status]}>
               {t(`customs_clearance.status.${data.status}`, data.status)}
             </Badge>
+            {data.status === 'draft' && (
+              <Button type="button" disabled={parsing} onClick={handleParse}>
+                {parsing && <Spinner />}
+                {t('customs_clearance.actions.parse', 'Parse Documents')}
+              </Button>
+            )}
             <Button type="button" variant="outline" onClick={() => router.push('/backend/customs_clearance')}>
               {t('customs_clearance.actions.back', 'Back to list')}
             </Button>
@@ -613,7 +603,7 @@ export default function ClearanceDetailPage({ params }: { params: { id: string }
           {activeTab === 'documents' && <DocumentsTab documents={data.documents} />}
           {activeTab === 'parsed' && <ParsedDataTab documents={data.documents} />}
           {activeTab === 'consistency' && <ConsistencyTab report={data.consistencyReport} />}
-          {activeTab === 'classification' && <HsClassificationTab items={data.items} />}
+          {activeTab === 'classification' && <HsClassificationTab items={data.items} clearanceId={data.id} onComplete={loadData} />}
         </div>
       </PageBody>
     </Page>

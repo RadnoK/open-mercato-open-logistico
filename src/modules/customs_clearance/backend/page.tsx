@@ -4,6 +4,8 @@ import { Page, PageHeader, PageBody } from '@open-mercato/ui/backend/Page'
 import { DataTable } from '@open-mercato/ui/backend/DataTable'
 import { Button } from '@open-mercato/ui/primitives/button'
 import { Badge } from '@open-mercato/ui/primitives/badge'
+import { LoadingMessage, ErrorMessage } from '@open-mercato/ui/backend/detail'
+import { apiCall } from '@open-mercato/ui/backend/utils/apiCall'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
 import { useRouter } from 'next/navigation'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -15,9 +17,14 @@ type ClearanceRow = {
   title: string
   status: ClearanceStatus
   created_at: string
-  itemsCount: number
-  totalValue: number | null
-  currency: string | null
+}
+
+type ListResponse = {
+  items: ClearanceRow[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
 }
 
 const statusVariant: Record<ClearanceStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -30,59 +37,35 @@ const statusVariant: Record<ClearanceStatus, 'default' | 'secondary' | 'destruct
   failed: 'destructive',
 }
 
-// Mock data — will be replaced with apiCall once backend API is ready
-const mockData: ClearanceRow[] = [
-  {
-    id: '1',
-    title: 'B/L SZSY26010596',
-    status: 'completed',
-    created_at: '2026-04-10T14:30:00Z',
-    itemsCount: 3,
-    totalValue: 45200.00,
-    currency: 'USD',
-  },
-  {
-    id: '2',
-    title: 'B/L MSKU7294561',
-    status: 'classifying',
-    created_at: '2026-04-11T08:15:00Z',
-    itemsCount: 5,
-    totalValue: 128750.00,
-    currency: 'EUR',
-  },
-  {
-    id: '3',
-    title: 'B/L COSU6184320',
-    status: 'parsed',
-    created_at: '2026-04-11T09:00:00Z',
-    itemsCount: 2,
-    totalValue: 18400.00,
-    currency: 'USD',
-  },
-  {
-    id: '4',
-    title: 'B/L HLCU2039847',
-    status: 'failed',
-    created_at: '2026-04-11T09:30:00Z',
-    itemsCount: 0,
-    totalValue: null,
-    currency: null,
-  },
-  {
-    id: '5',
-    title: 'B/L OOLU4182937',
-    status: 'draft',
-    created_at: '2026-04-11T10:00:00Z',
-    itemsCount: 0,
-    totalValue: null,
-    currency: null,
-  },
-]
-
 export default function ClearanceListPage() {
   const t = useT()
   const router = useRouter()
-  const [rows] = React.useState(mockData)
+  const [rows, setRows] = React.useState<ClearanceRow[]>([])
+  const [totalCount, setTotalCount] = React.useState(0)
+  const [page, setPage] = React.useState(1)
+  const [pageSize] = React.useState(50)
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+
+  const fetchData = React.useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    const res = await apiCall<ListResponse>(
+      `/api/customs_clearance/clearances?page=${page}&pageSize=${pageSize}&sortField=created_at&sortDir=desc`,
+      { method: 'GET' },
+      { fallback: null },
+    )
+    if (!res.ok || !res.result) {
+      setError('Failed to load clearance requests')
+      setLoading(false)
+      return
+    }
+    setRows(res.result.items)
+    setTotalCount(res.result.total)
+    setLoading(false)
+  }, [page, pageSize])
+
+  React.useEffect(() => { fetchData() }, [fetchData])
 
   const columns: ColumnDef<ClearanceRow>[] = React.useMemo(() => [
     {
@@ -106,19 +89,6 @@ export default function ClearanceListPage() {
       header: t('customs_clearance.list.column.created', 'Created'),
       cell: ({ row }) => new Date(row.original.created_at).toLocaleDateString(),
     },
-    {
-      accessorKey: 'itemsCount',
-      header: t('customs_clearance.list.column.items', 'Items'),
-    },
-    {
-      accessorKey: 'totalValue',
-      header: t('customs_clearance.list.column.value', 'Total Value'),
-      cell: ({ row }) => {
-        const { totalValue, currency } = row.original
-        if (totalValue == null) return '—'
-        return `${totalValue.toLocaleString()} ${currency}`
-      },
-    },
   ], [t])
 
   const toolbar = (
@@ -132,6 +102,9 @@ export default function ClearanceListPage() {
     </div>
   )
 
+  if (loading) return <Page><PageHeader title={t('customs_clearance.list.title', 'Customs Clearance')} actions={toolbar} /><PageBody><LoadingMessage label={t('customs_clearance.list.loading', 'Loading clearances...')} /></PageBody></Page>
+  if (error) return <Page><PageHeader title={t('customs_clearance.list.title', 'Customs Clearance')} actions={toolbar} /><PageBody><ErrorMessage label={error} /></PageBody></Page>
+
   return (
     <Page>
       <PageHeader title={t('customs_clearance.list.title', 'Customs Clearance')} actions={toolbar} />
@@ -141,6 +114,13 @@ export default function ClearanceListPage() {
           data={rows}
           onRowClick={(row) => router.push(`/backend/customs_clearance/clearances/${row.id}`)}
           perspective={{ tableId: 'customs_clearance.clearances.list' }}
+          pagination={{
+            page,
+            pageSize,
+            total: totalCount,
+            totalPages: Math.ceil(totalCount / pageSize),
+            onPageChange: setPage,
+          }}
         />
       </PageBody>
     </Page>

@@ -169,19 +169,25 @@ export default function NewClearancePage() {
     if (!allUploaded) return
     setSubmitting(true)
     try {
-      // TODO: Replace with real API call when backend is ready
-      // const result = await apiCall('/api/customs-clearance/clearances', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({
-      //     title: title || slots[0].file!.fileName,
-      //     billOfLadingAttachmentId: slots.find((s) => s.type === 'bill_of_lading')!.file!.attachmentId,
-      //     commercialInvoiceAttachmentId: slots.find((s) => s.type === 'commercial_invoice')!.file!.attachmentId,
-      //     packingListAttachmentId: slots.find((s) => s.type === 'packing_list')!.file!.attachmentId,
-      //   }),
-      // })
+      const res = await apiCall<{ id?: string; error?: string }>(
+        '/api/customs_clearance/clearances',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: title || slots[0].file!.fileName,
+            billOfLadingAttachmentId: slots.find((s) => s.type === 'bill_of_lading')!.file!.attachmentId,
+            commercialInvoiceAttachmentId: slots.find((s) => s.type === 'commercial_invoice')!.file!.attachmentId,
+            packingListAttachmentId: slots.find((s) => s.type === 'packing_list')!.file!.attachmentId,
+          }),
+        },
+        { fallback: null },
+      )
+      if (!res.ok || !res.result?.id) {
+        throw new Error(res.result?.error || 'Failed to create clearance request')
+      }
       flash(t('customs_clearance.upload.success', 'Clearance request created'), 'success')
-      router.push('/backend/customs_clearance')
+      router.push(`/backend/customs_clearance/clearances/${res.result.id}`)
     } catch (err: any) {
       flash(err?.message || t('customs_clearance.upload.submit_error', 'Failed to create clearance request'), 'error')
     } finally {

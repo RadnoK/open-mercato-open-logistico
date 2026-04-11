@@ -710,20 +710,25 @@ function StepProcessing({
 
         // Create clearance request
         dispatch({ type: 'UPDATE_PACKAGE_STATUS', packageId: pkg.id, status: 'creating', progress: 90 })
-        // TODO: Replace with real API call when backend is ready
-        // const result = await apiCall('/api/customs-clearance/clearances', {
-        //   method: 'POST',
-        //   headers: { 'Content-Type': 'application/json' },
-        //   body: JSON.stringify({
-        //     title: pkg.label,
-        //     billOfLadingAttachmentId: attachmentIds.bill_of_lading,
-        //     commercialInvoiceAttachmentId: attachmentIds.commercial_invoice,
-        //     packingListAttachmentId: attachmentIds.packing_list,
-        //   }),
-        // })
-        await new Promise((resolve) => setTimeout(resolve, 500))
+        const createRes = await apiCall<{ id?: string; error?: string }>(
+          '/api/customs_clearance/clearances',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: pkg.label,
+              billOfLadingAttachmentId: attachmentIds.bill_of_lading,
+              commercialInvoiceAttachmentId: attachmentIds.commercial_invoice,
+              packingListAttachmentId: attachmentIds.packing_list,
+            }),
+          },
+          { fallback: null },
+        )
+        if (!createRes.ok || !createRes.result?.id) {
+          throw new Error(createRes.result?.error || 'Failed to create clearance request')
+        }
 
-        dispatch({ type: 'UPDATE_PACKAGE_STATUS', packageId: pkg.id, status: 'done', progress: 100, clearanceId: recordId })
+        dispatch({ type: 'UPDATE_PACKAGE_STATUS', packageId: pkg.id, status: 'done', progress: 100, clearanceId: createRes.result.id })
       } catch (err: any) {
         dispatch({ type: 'UPDATE_PACKAGE_STATUS', packageId: pkg.id, status: 'failed', error: err?.message || 'Unknown error' })
       }

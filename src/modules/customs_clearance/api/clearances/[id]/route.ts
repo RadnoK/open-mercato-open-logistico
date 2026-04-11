@@ -36,10 +36,15 @@ export async function GET(_req: Request, ctx: { params: { id: string } }) {
     })
   }
 
-  const [documents, items] = await Promise.all([
-    em.find(ClearanceDocument, { clearanceRequestId: clearance.id, deletedAt: null }),
-    em.find(ClearanceItem, { clearanceRequestId: clearance.id, deletedAt: null }),
-  ])
+  const documents = await em.find(ClearanceDocument, {
+    clearanceRequestId: clearance.id,
+    deletedAt: null,
+  })
+
+  const items = await em.find(ClearanceItem, {
+    clearanceRequestId: clearance.id,
+    deletedAt: null,
+  })
 
   return new Response(
     JSON.stringify({
@@ -63,8 +68,6 @@ export async function GET(_req: Request, ctx: { params: { id: string } }) {
         raw_text: d.rawText ?? null,
         extracted_data: d.extractedData ?? null,
         extraction_errors: d.extractionErrors ?? null,
-        created_at: d.createdAt,
-        updated_at: d.updatedAt,
       })),
       items: items.map((i) => ({
         id: i.id,
@@ -84,8 +87,6 @@ export async function GET(_req: Request, ctx: { params: { id: string } }) {
         selected_hs_description: i.selectedHsDescription ?? null,
         selected_hs_measures: i.selectedHsMeasures ?? null,
         consistency_errors: i.consistencyErrors ?? null,
-        created_at: i.createdAt,
-        updated_at: i.updatedAt,
       })),
     }),
     { headers: { 'content-type': 'application/json' } },

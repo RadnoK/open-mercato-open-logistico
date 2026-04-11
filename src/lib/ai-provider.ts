@@ -53,67 +53,62 @@ type EmbeddingModel = ReturnType<ReturnType<typeof createOpenAI>['textEmbeddingM
 // ---------------------------------------------------------------------------
 
 const DEFAULT_CHAT_MODEL = 'openai/gpt-5.4'
+const LOCAL_OPENAI_MODEL = 'gpt-4o-mini'
 
 /**
- * Fails early when the gateway is not configured. Call at boundary code
- * (API routes, workers) to get a readable error instead of an obscure
- * auth failure from the AI SDK.
- *
- * Deployments on Vercel where `VERCEL_OIDC_TOKEN` is provisioned do NOT need
- * `AI_GATEWAY_API_KEY` — the AI SDK picks up the OIDC token automatically.
- * We only guard the static-key path here.
+ * Returns true when running locally with a direct OpenAI key (no AI Gateway).
+ */
+function useDirectOpenAI(): boolean {
+  return !process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN && !!process.env.OPENAI_API_KEY
+}
+
+/**
+ * Fails early when no AI provider is configured.
  */
 export function assertChatConfigured(): void {
-  if (!process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN) {
+  if (!process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN && !process.env.OPENAI_API_KEY) {
     throw new Error(
-      'AI Gateway is not configured. Set AI_GATEWAY_API_KEY in the environment, ' +
-        'or run this on Vercel where VERCEL_OIDC_TOKEN is provisioned automatically. ' +
-        'See https://vercel.com/docs/ai-gateway for setup.',
+      'AI is not configured. Set AI_GATEWAY_API_KEY, OPENAI_API_KEY, or ' +
+        'run on Vercel where VERCEL_OIDC_TOKEN is provisioned automatically.',
     )
   }
 }
 
 /**
- * Returns the configured chat model identifier for `generateText`/`streamText`.
+ * Returns the configured chat model for `generateText`/`streamText`/`generateObject`.
  *
- * AI SDK v6 routes plain `'provider/model'` strings through AI Gateway
- * automatically when credentials are present — no wrapper package needed.
- *
- * Usage:
- *
- *   import { generateText } from 'ai'
- *   import { getChatModelId } from '@/lib/ai-provider'
- *
- *   const result = await generateText({
- *     model: getChatModelId(),
- *     prompt: '...',
- *   })
+ * When running locally with OPENAI_API_KEY (no AI Gateway), returns a direct
+ * @ai-sdk/openai model instance. Otherwise returns a gateway string.
  */
-export function getChatModelId(): string {
+export function getChatModelId(): any {
+  if (useDirectOpenAI()) {
+    const { openai } = require('@ai-sdk/openai')
+    return openai(process.env.AI_GATEWAY_MODEL || LOCAL_OPENAI_MODEL)
+  }
   return process.env.AI_GATEWAY_MODEL || DEFAULT_CHAT_MODEL
 }
 
-/**
- * Alias for document-type classification (B/L vs Invoice vs Packing List).
- * Same underlying model as the parser today — separate export so the call
- * site can later swap to a cheaper classifier model without touching the
- * parser's call site.
- */
-export function getClassificationModelId(): string {
+export function getClassificationModelId(): any {
+  if (useDirectOpenAI()) {
+    const { openai } = require('@ai-sdk/openai')
+    return openai(process.env.AI_GATEWAY_CLASSIFICATION_MODEL || LOCAL_OPENAI_MODEL)
+  }
   return process.env.AI_GATEWAY_CLASSIFICATION_MODEL || getChatModelId()
 }
 
-/**
- * Alias for structured document extraction (B/L, Invoice, Packing List).
- */
-export function getParsingModelId(): string {
+export function getParsingModelId(): any {
+  if (useDirectOpenAI()) {
+    const { openai } = require('@ai-sdk/openai')
+    return openai(process.env.AI_GATEWAY_PARSING_MODEL || LOCAL_OPENAI_MODEL)
+  }
   return process.env.AI_GATEWAY_PARSING_MODEL || getChatModelId()
 }
 
-/**
- * Alias for HS code candidate re-ranking (OPE-68).
- */
-export function getRerankingModelId(): string {
+export function getRerankingModelId(): any {
+  if (useDirectOpenAI()) {
+    const { openai } = require('@ai-sdk/openai')
+    return openai(process.env.AI_GATEWAY_RERANKING_MODEL || LOCAL_OPENAI_MODEL)
+  }
   return process.env.AI_GATEWAY_RERANKING_MODEL || getChatModelId()
 }
 
