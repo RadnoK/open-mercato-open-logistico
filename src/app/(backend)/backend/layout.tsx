@@ -35,9 +35,7 @@ import type { RbacService } from '@open-mercato/core/modules/auth/services/rbacS
 import { resolveFeatureCheckContext } from '@open-mercato/core/modules/directory/utils/organizationScope'
 import { profileSections, profilePathPrefixes } from '@open-mercato/core/modules/auth/lib/profile-sections'
 import { APP_VERSION } from '@open-mercato/shared/lib/version'
-import { parseBooleanWithDefault } from '@open-mercato/shared/lib/boolean'
 import { PageInjectionBoundary } from '@open-mercato/ui/backend/injection/PageInjectionBoundary'
-import { DemoFeedbackWidget } from '@/components/DemoFeedbackWidget'
 import { AiAssistantIntegration, AiChatHeaderButton } from '@open-mercato/ai-assistant/frontend'
 import { CustomEntity } from '@open-mercato/core/modules/entities/data/entities'
 
@@ -374,7 +372,6 @@ export default async function BackendLayout({ children, params }: { children: Re
 
   const mobileSidebarContent = <OrganizationSwitcher compact />
 
-  const demoModeEnabled = parseBooleanWithDefault(process.env.DEMO_MODE, false)
   const deployEnv = process.env.DEPLOY_ENV
   const baseProductName = translate('appShell.productName', 'Open Mercato')
   const productName = deployEnv && deployEnv !== 'local'
@@ -416,7 +413,6 @@ export default async function BackendLayout({ children, params }: { children: Re
             <PageInjectionBoundary path={path} context={injectionContext}>
               {children}
             </PageInjectionBoundary>
-            {demoModeEnabled ? <DemoFeedbackWidget demoModeEnabled={demoModeEnabled} /> : null}
           </AppShell>
         </AiAssistantIntegration>
       </I18nProvider>
