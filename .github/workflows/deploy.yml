@@ -61,8 +61,8 @@ jobs:
 
       - name: Build and push image
         run: |
-          IMAGE="${{ env.REGISTRY }}/${{ env.GCP_PROJECT }}/open-mercato/${{ inputs.service_prefix }}:${{ inputs.image_tag }}"
-          CACHE_IMAGE="${{ env.REGISTRY }}/${{ env.GCP_PROJECT }}/open-mercato/${{ inputs.service_prefix }}:latest"
+          IMAGE="${{ env.REGISTRY }}/${{ env.GCP_PROJECT }}/open-logistico/${{ inputs.service_prefix }}:${{ inputs.image_tag }}"
+          CACHE_IMAGE="${{ env.REGISTRY }}/${{ env.GCP_PROJECT }}/open-logistico/${{ inputs.service_prefix }}:latest"
 
           CACHE_FLAGS=""
           if [ "${{ inputs.no_cache }}" != "true" ]; then
@@ -86,7 +86,7 @@ jobs:
 
       - name: Run database migrations
         run: |
-          IMAGE="${{ env.REGISTRY }}/${{ env.GCP_PROJECT }}/open-mercato/${{ inputs.service_prefix }}:${{ inputs.image_tag }}"
+          IMAGE="${{ env.REGISTRY }}/${{ env.GCP_PROJECT }}/open-logistico/${{ inputs.service_prefix }}:${{ inputs.image_tag }}"
           JOB_NAME="${{ inputs.service_prefix }}-migrations"
           SECRETS_PREFIX="${{ inputs.secrets_prefix || inputs.service_prefix }}"
           MIGRATE_CMD="${{ inputs.db_name != 'open_mercato' && 'db:migrate:preview' || 'db:migrate' }}"
@@ -191,7 +191,7 @@ jobs:
 
       - name: Deploy service
         run: |
-          IMAGE="${{ env.REGISTRY }}/${{ env.GCP_PROJECT }}/open-mercato/${{ inputs.service_prefix }}:${{ inputs.image_tag }}"
+          IMAGE="${{ env.REGISTRY }}/${{ env.GCP_PROJECT }}/open-logistico/${{ inputs.service_prefix }}:${{ inputs.image_tag }}"
           SERVICE_NAME="${{ inputs.service_prefix }}"
           SECRETS_PREFIX="${{ inputs.secrets_prefix || inputs.service_prefix }}"
 
