@@ -1,0 +1,18 @@
+import { createModuleEvents } from '@open-mercato/shared/modules/events'
+
+const events = [
+  { id: 'customs_clearance.clearance.created', label: 'Clearance Created', entity: 'clearance', category: 'crud', clientBroadcast: true },
+  { id: 'customs_clearance.clearance.parsed', label: 'Clearance Parsed', entity: 'clearance', category: 'lifecycle', clientBroadcast: true },
+  { id: 'customs_clearance.clearance.completed', label: 'Clearance Completed', entity: 'clearance', category: 'lifecycle', clientBroadcast: true },
+] as const
+
+export const eventsConfig = createModuleEvents({
+  moduleId: 'customs_clearance',
+  events,
+})
+
+export const emitClearanceEvent = eventsConfig.emit
+
+export type ClearanceEventId = typeof events[number]['id']
+
+export default eventsConfig
