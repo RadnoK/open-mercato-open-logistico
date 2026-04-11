@@ -36,17 +36,10 @@ export async function GET(_req: Request, ctx: { params: { id: string } }) {
     })
   }
 
-  const documents = await em.find(ClearanceDocument, {
-    clearanceRequestId: clearance.id,
-    organizationId: auth.orgId,
-    deletedAt: null,
-  })
-
-  const items = await em.find(ClearanceItem, {
-    clearanceRequestId: clearance.id,
-    organizationId: auth.orgId,
-    deletedAt: null,
-  })
+  const [documents, items] = await Promise.all([
+    em.find(ClearanceDocument, { clearanceRequestId: clearance.id, deletedAt: null }),
+    em.find(ClearanceItem, { clearanceRequestId: clearance.id, deletedAt: null }),
+  ])
 
   return new Response(
     JSON.stringify({
@@ -73,26 +66,26 @@ export async function GET(_req: Request, ctx: { params: { id: string } }) {
         created_at: d.createdAt,
         updated_at: d.updatedAt,
       })),
-      items: items.map((item) => ({
-        id: item.id,
-        description: item.description,
-        description_pl: item.descriptionPl ?? null,
-        quantity: item.quantity ?? null,
-        unit_price: item.unitPrice ?? null,
-        total_value: item.totalValue ?? null,
-        currency: item.currency ?? null,
-        gross_weight: item.grossWeight ?? null,
-        net_weight: item.netWeight ?? null,
-        container_number: item.containerNumber ?? null,
-        vin: item.vin ?? null,
-        engine_number: item.engineNumber ?? null,
-        hs_code_suggestions: item.hsCodeSuggestions ?? null,
-        selected_hs_code: item.selectedHsCode ?? null,
-        selected_hs_description: item.selectedHsDescription ?? null,
-        selected_hs_measures: item.selectedHsMeasures ?? null,
-        consistency_errors: item.consistencyErrors ?? null,
-        created_at: item.createdAt,
-        updated_at: item.updatedAt,
+      items: items.map((i) => ({
+        id: i.id,
+        description: i.description,
+        description_pl: i.descriptionPl ?? null,
+        quantity: i.quantity ?? null,
+        unit_price: i.unitPrice ?? null,
+        total_value: i.totalValue ?? null,
+        currency: i.currency ?? null,
+        gross_weight: i.grossWeight ?? null,
+        net_weight: i.netWeight ?? null,
+        container_number: i.containerNumber ?? null,
+        vin: i.vin ?? null,
+        engine_number: i.engineNumber ?? null,
+        hs_code_suggestions: i.hsCodeSuggestions ?? null,
+        selected_hs_code: i.selectedHsCode ?? null,
+        selected_hs_description: i.selectedHsDescription ?? null,
+        selected_hs_measures: i.selectedHsMeasures ?? null,
+        consistency_errors: i.consistencyErrors ?? null,
+        created_at: i.createdAt,
+        updated_at: i.updatedAt,
       })),
     }),
     { headers: { 'content-type': 'application/json' } },

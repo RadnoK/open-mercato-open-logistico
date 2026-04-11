@@ -19,6 +19,9 @@
     "db:generate": "mercato db generate",
     "db:migrate": "mercato db migrate",
     "db:greenfield": "mercato db greenfield",
+    "db:clone": "tsx src/database/clone-database.ts",
+    "db:migrate:preview": "yarn db:clone && yarn db:migrate",
+    "db:cleanup-orphaned": "tsx src/database/cleanup-orphaned-databases.ts",
     "initialize": "mercato init",
     "reinstall": "mercato init --reinstall",
     "preinstall": "node -e \"const v = process.versions.node.split('.').map(Number); if (v[0] < 24) { console.error('Node >= 24 required'); process.exit(1); }\""
@@ -74,6 +77,7 @@
     "resend": "^6.5.2",
     "semver": "^7.7.3",
     "tailwind-merge": "^3.4.0",
+    "tsx": "^4.21.0",
     "zod": "^4.1.13"
   },
   "devDependencies": {

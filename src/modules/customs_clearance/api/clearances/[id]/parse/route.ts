@@ -10,7 +10,7 @@ import {
   ClearanceStatus,
   DocumentType,
 } from '../../../../data/entities'
-import { customsClearanceTag, okSchema } from '../../../openapi'
+import { customsClearanceTag } from '../../../openapi'
 
 export const metadata = {
   POST: { requireAuth: true, requireFeatures: ['customs_clearance.manage'] },
@@ -19,7 +19,10 @@ export const metadata = {
 export async function POST(_req: Request, ctx: { params: { id: string } }) {
   const auth = await getAuthFromCookies()
   if (!auth?.orgId) {
-    return Response.json({ error: 'Unauthorized' }, { status: 401 })
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { 'content-type': 'application/json' },
+    })
   }
 
   const container = await createRequestContainer()
@@ -32,13 +35,16 @@ export async function POST(_req: Request, ctx: { params: { id: string } }) {
   })
 
   if (!clearance) {
-    return Response.json({ error: 'Not found' }, { status: 404 })
+    return new Response(JSON.stringify({ error: 'Not found' }), {
+      status: 404,
+      headers: { 'content-type': 'application/json' },
+    })
   }
 
   if (clearance.status !== ClearanceStatus.DRAFT) {
-    return Response.json(
-      { error: 'Clearance request is not in draft status' },
-      { status: 409 },
+    return new Response(
+      JSON.stringify({ error: 'Only draft clearances can be parsed' }),
+      { status: 422, headers: { 'content-type': 'application/json' } },
     )
   }
 
@@ -48,7 +54,7 @@ export async function POST(_req: Request, ctx: { params: { id: string } }) {
   await em.nativeDelete(ClearanceDocument, { clearanceRequestId: clearance.id })
   await em.nativeDelete(ClearanceItem, { clearanceRequestId: clearance.id })
 
-  // Create stub ClearanceDocuments
+  // Create stub ClearanceDocuments (will be replaced by real LLM parsing)
   const now = new Date()
   const blDoc = em.create(ClearanceDocument, {
     clearanceRequestId: clearance.id,
@@ -218,27 +224,32 @@ export async function POST(_req: Request, ctx: { params: { id: string } }) {
   clearance.status = ClearanceStatus.PARSED
   await em.flush()
 
-  return Response.json({ ok: true }, { status: 202 })
+  return new Response(
+    JSON.stringify({ id: clearance.id, status: clearance.status }),
+    { status: 202, headers: { 'content-type': 'application/json' } },
+  )
 }
-
-// OpenAPI
 
 const pathParamsSchema = z.object({
   id: z.string().uuid(),
 })
 
+const parseResponseSchema = z.object({
+  id: z.string().uuid(),
+  status: z.string(),
+})
+
 const postDoc: OpenApiMethodDoc = {
-  summary: 'Trigger document parsing for a clearance request',
-  description:
-    'Parses the uploaded documents, extracts structured data, creates ClearanceDocument and ClearanceItem records, runs consistency checks, and sets status to parsed.',
+  summary: 'Trigger document parsing',
+  description: 'Parses the uploaded documents, extracts structured data, creates ClearanceDocument and ClearanceItem records, runs consistency checks, and sets status to parsed.',
   tags: [customsClearanceTag],
   responses: [
-    { status: 202, description: 'Parsing triggered successfully.', schema: okSchema },
+    { status: 202, description: 'Parsing triggered.', schema: parseResponseSchema },
   ],
   errors: [
     { status: 401, description: 'Authentication required', schema: z.object({ error: z.string() }) },
     { status: 404, description: 'Clearance request not found', schema: z.object({ error: z.string() }) },
-    { status: 409, description: 'Clearance request is not in draft status', schema: z.object({ error: z.string() }) },
+    { status: 422, description: 'Clearance is not in draft status', schema: z.object({ error: z.string() }) },
   ],
 }
 
