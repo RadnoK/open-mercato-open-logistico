@@ -93,4 +93,4 @@ Production is deployed to **Google Cloud Run** (`europe-west1`) via GitHub Actio
 
 ## License
 
-Private.
+[MIT](LICENSE)
