@@ -231,6 +231,43 @@ function findSharedIdentifier(
   return null
 }
 
+function scoreMatch(inv: InvoiceItem, pl: PackingItem): number {
+  // Exact identifier match is the strongest signal
+  if (findSharedIdentifier(inv.identifiers, pl.identifiers) != null) return 1.0
+
+  let score = 0
+
+  // Container number match (0.3)
+  if (inv.containerNumber && pl.containerNumber && inv.containerNumber === pl.containerNumber) {
+    score += 0.3
+  }
+
+  // Description similarity via Dice coefficient (0.4)
+  if (inv.description && pl.description) {
+    score += 0.4 * diceCoefficient(inv.description, pl.description)
+  }
+
+  // Gross weight closeness (0.2)
+  if (inv.grossWeightKg != null && pl.grossWeightKg != null) {
+    const max = Math.max(inv.grossWeightKg, pl.grossWeightKg)
+    if (max > 0) {
+      score += 0.2 * (1 - Math.abs(inv.grossWeightKg - pl.grossWeightKg) / max)
+    }
+  }
+
+  // Quantity closeness (0.1)
+  if (inv.quantity != null && pl.quantity != null) {
+    const max = Math.max(inv.quantity, pl.quantity)
+    if (max > 0) {
+      score += 0.1 * (1 - Math.abs(inv.quantity - pl.quantity) / max)
+    }
+  }
+
+  return score
+}
+
+const MATCH_THRESHOLD = 0.3
+
 function matchItemsFallback(
   invoiceItems: InvoiceItem[],
   packingItems: PackingItem[],
@@ -242,26 +279,27 @@ function matchItemsFallback(
   for (let i = 0; i < invoiceItems.length; i++) {
     const inv = invoiceItems[i]
 
-    let plIdx = packingItems.findIndex((p, j) =>
-      !usedPacking.has(j) && (
-        findSharedIdentifier(inv.identifiers, p.identifiers) != null ||
-        (inv.containerNumber && p.containerNumber && inv.containerNumber === p.containerNumber && !inv.identifiers?.length)
-      ),
-    )
+    let bestIdx = -1
+    let bestScore = MATCH_THRESHOLD
 
-    // Positional fallback
-    if (plIdx === -1 && i < packingItems.length && !usedPacking.has(i)) {
-      plIdx = i
+    for (let j = 0; j < packingItems.length; j++) {
+      if (usedPacking.has(j)) continue
+      const score = scoreMatch(inv, packingItems[j])
+      if (score > bestScore) {
+        bestScore = score
+        bestIdx = j
+      }
     }
 
-    if (plIdx !== -1) {
-      usedPacking.add(plIdx)
+    if (bestIdx !== -1) {
+      usedPacking.add(bestIdx)
+      const confidence = bestScore >= 0.8 ? 'high' : bestScore >= 0.5 ? 'medium' : 'low'
       groups.push({
         invoiceItemIndices: [i],
-        packingListItemIndices: [plIdx],
+        packingListItemIndices: [bestIdx],
         billOfLadingItemIndices: [],
-        confidence: 'low',
-        reasoning: 'Deterministic fallback matching',
+        confidence,
+        reasoning: `Weighted score fallback (score: ${bestScore.toFixed(2)})`,
       })
     } else {
       unmatchedInvoice.push(i)
@@ -420,11 +458,11 @@ export async function checkConsistency(
     0,
   ))
 
-  // Total packages: B/L vs Packing List (exact)
+  // Total packages: B/L vs Commercial Invoice (exact)
   push(compareNumeric(
     'Total Packages',
     'Bill of Lading', billOfLading.totalPackages,
-    'Packing List', packingList.totalQuantity,
+    'Commercial Invoice', commercialInvoice.totalQuantity,
     0,
   ))
 

@@ -6,12 +6,14 @@
  * shape.
  */
 
+import { describe, it, expect, afterEach, vi } from 'vitest'
+
 describe('ai-provider: chat layer', () => {
   const ORIGINAL_ENV = { ...process.env }
 
   afterEach(() => {
     process.env = { ...ORIGINAL_ENV }
-    jest.resetModules()
+    vi.resetModules()
   })
 
   it('assertChatConfigured throws when OPENROUTER_API_KEY is not set', async () => {
@@ -69,7 +71,7 @@ describe('ai-provider: embedding layer', () => {
 
   afterEach(() => {
     process.env = { ...ORIGINAL_ENV }
-    jest.resetModules()
+    vi.resetModules()
   })
 
   it('getEmbeddingConfig throws when EMBEDDING_BASE_URL is missing', async () => {

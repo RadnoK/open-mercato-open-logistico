@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest'
 import {
   IsztarClient,
   IsztarError,
@@ -178,7 +179,7 @@ describe('padNomenclatureCode', () => {
 
 describe('IsztarClient.getGoodsNomenclatureCodes', () => {
   it('calls the codes endpoint with the expected query string (happy path)', async () => {
-    const fetchImpl = jest.fn(async () => jsonResponse({ body: SECTION_I_FIXTURE }))
+    const fetchImpl = vi.fn(async () => jsonResponse({ body: SECTION_I_FIXTURE }))
     const client = new IsztarClient({
       fetchImpl: fetchImpl as unknown as typeof fetch,
       now: FIXED_NOW,
@@ -204,7 +205,7 @@ describe('IsztarClient.getGoodsNomenclatureCodes', () => {
 
 describe('IsztarClient.getMeasures', () => {
   it('calls the measures endpoint with nomenclatureCode=0101210000 (happy path)', async () => {
-    const fetchImpl = jest.fn(async () => jsonResponse({ body: MEASURES_0101210000_FIXTURE }))
+    const fetchImpl = vi.fn(async () => jsonResponse({ body: MEASURES_0101210000_FIXTURE }))
     const client = new IsztarClient({
       fetchImpl: fetchImpl as unknown as typeof fetch,
       now: FIXED_NOW,
@@ -219,7 +220,7 @@ describe('IsztarClient.getMeasures', () => {
   })
 
   it('pads short codes before calling the endpoint', async () => {
-    const fetchImpl = jest.fn(async () => jsonResponse({ body: MEASURES_0101210000_FIXTURE }))
+    const fetchImpl = vi.fn(async () => jsonResponse({ body: MEASURES_0101210000_FIXTURE }))
     const client = new IsztarClient({
       fetchImpl: fetchImpl as unknown as typeof fetch,
       now: FIXED_NOW,
@@ -232,7 +233,7 @@ describe('IsztarClient.getMeasures', () => {
 
 describe('IsztarClient caching', () => {
   it('returns the cached value on a second identical call', async () => {
-    const fetchImpl = jest.fn(async () => jsonResponse({ body: SECTION_I_FIXTURE }))
+    const fetchImpl = vi.fn(async () => jsonResponse({ body: SECTION_I_FIXTURE }))
     const cache = makeMemoryCache()
     const client = new IsztarClient({
       fetchImpl: fetchImpl as unknown as typeof fetch,
@@ -248,7 +249,7 @@ describe('IsztarClient caching', () => {
   })
 
   it('fetches again when the date parameter differs', async () => {
-    const fetchImpl = jest.fn(async () => jsonResponse({ body: SECTION_I_FIXTURE }))
+    const fetchImpl = vi.fn(async () => jsonResponse({ body: SECTION_I_FIXTURE }))
     const cache = makeMemoryCache()
     const client = new IsztarClient({
       fetchImpl: fetchImpl as unknown as typeof fetch,
@@ -265,7 +266,7 @@ describe('IsztarClient timeout / error handling', () => {
   it('throws IsztarError with "timed out" when the request exceeds timeoutMs', async () => {
     // fetchImpl rejects with AbortError once the caller-provided signal fires,
     // simulating a never-responding server whose request the client aborts.
-    const fetchImpl = jest.fn((_url: string, init?: RequestInit) => {
+    const fetchImpl = vi.fn((_url: string, init?: RequestInit) => {
       return new Promise<Response>((_, reject) => {
         init?.signal?.addEventListener('abort', () => {
           const err = new Error('aborted')
@@ -286,7 +287,7 @@ describe('IsztarClient timeout / error handling', () => {
   })
 
   it('wraps HTTP 500 responses in IsztarError with status 500', async () => {
-    const fetchImpl = jest.fn(async () =>
+    const fetchImpl = vi.fn(async () =>
       jsonResponse({ ok: false, status: 500, body: 'boom' }),
     )
     const client = new IsztarClient({
@@ -302,7 +303,7 @@ describe('IsztarClient timeout / error handling', () => {
 
 describe('IsztarClient.resolveDate (deterministic now)', () => {
   it('uses the injected now() clock in UTC YYYY-MM-DD format', async () => {
-    const fetchImpl = jest.fn(async () => jsonResponse({ body: SECTION_I_FIXTURE }))
+    const fetchImpl = vi.fn(async () => jsonResponse({ body: SECTION_I_FIXTURE }))
     const client = new IsztarClient({
       fetchImpl: fetchImpl as unknown as typeof fetch,
       now: () => new Date('2026-04-11T00:00:00Z'),
@@ -381,7 +382,7 @@ describe('IsztarClient.iterateGoodsNomenclaturePages', () => {
       { description: 'Section III', subgroup: [{ description: 'C' }] },
       { description: 'Section IV (empty)', subgroup: [] },
     ]
-    const fetchImpl = jest.fn(async (url: string) => {
+    const fetchImpl = vi.fn(async (url: string) => {
       const match = url.match(/page=(\d+)/)
       const page = match ? Number(match[1]) : 1
       return jsonResponse({ body: pages[page - 1] ?? { description: 'x', subgroup: [] } })
@@ -398,7 +399,7 @@ describe('IsztarClient.iterateGoodsNomenclaturePages', () => {
   })
 
   it('stops cleanly when a page returns a 404 IsztarError', async () => {
-    const fetchImpl = jest.fn(async (url: string) => {
+    const fetchImpl = vi.fn(async (url: string) => {
       const match = url.match(/page=(\d+)/)
       const page = match ? Number(match[1]) : 1
       if (page === 2) return jsonResponse({ ok: false, status: 404, body: 'not found' })
