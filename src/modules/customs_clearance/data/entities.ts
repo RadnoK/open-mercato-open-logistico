@@ -45,6 +45,9 @@ export class ClearanceRequest {
   @Property({ name: 'consistency_report', type: 'jsonb', nullable: true })
   consistencyReport?: unknown | null
 
+  @Property({ name: 'workflow_instance_id', type: 'uuid', nullable: true })
+  workflowInstanceId?: string | null
+
   @Property({ name: 'created_by', type: 'uuid', nullable: true })
   createdBy?: string | null
 
