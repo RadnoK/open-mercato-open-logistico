@@ -1,0 +1,6 @@
+{
+  "scripts": {
+    "setup": "ln -sfn \"$CONDUCTOR_ROOT_PATH/.env\" .env && yarn setup",
+    "run": "yarn dev"
+  }
+}

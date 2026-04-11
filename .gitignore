@@ -51,6 +51,16 @@ yarn-error.log*
 .cursor/mcp.json
 .claude/settings.local.json
 
+# Runtime data
+data/
+storage/
+
+# Next.js generated types
+next-env.d.ts
+
+# MikroORM snapshots
+*.snapshot-*.json
+
 # Misc
 *.tgz
 .cache/
