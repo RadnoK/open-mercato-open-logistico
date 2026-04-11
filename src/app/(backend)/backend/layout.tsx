@@ -15,7 +15,6 @@ import { ProfileDropdown } from '@open-mercato/ui/backend/ProfileDropdown'
 import { IntegrationsButton } from '@open-mercato/ui/backend/IntegrationsButton'
 import { SettingsButton } from '@open-mercato/ui/backend/SettingsButton'
 import { MessagesIcon } from '@open-mercato/ui/backend/messages'
-import { GlobalSearchDialog } from '@open-mercato/search/modules/search/frontend'
 import OrganizationSwitcher from '@/components/OrganizationSwitcher'
 import { NotificationBellWrapper } from '@/components/NotificationBellWrapper'
 import { resolveTranslations } from '@open-mercato/shared/lib/i18n/server'
@@ -107,16 +106,6 @@ export default async function BackendLayout({ children, params }: { children: Re
   const ctx = { auth: ctxAuth, path }
 
   const { translate, locale, dict } = await resolveTranslations()
-  const embeddingConfigured = Boolean(
-    process.env.OPENAI_API_KEY ||
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-    process.env.MISTRAL_API_KEY ||
-    process.env.COHERE_API_KEY ||
-    process.env.AWS_ACCESS_KEY_ID ||
-    process.env.OLLAMA_BASE_URL
-  )
-  const missingConfigMessage = translate('search.messages.missingConfig', 'Search requires configuring an embedding provider for semantic search.')
-
   const featureChecker = auth
     ? async (features: string[]): Promise<Set<string>> => {
         if (!features?.length) return new Set()
@@ -358,7 +347,6 @@ export default async function BackendLayout({ children, params }: { children: Re
   const rightHeaderContent = (
     <>
       <AiChatHeaderButton />
-      <GlobalSearchDialog embeddingConfigured={embeddingConfigured} missingConfigMessage={missingConfigMessage} />
       <div className="hidden lg:contents">
         <OrganizationSwitcher />
       </div>
