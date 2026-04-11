@@ -14,9 +14,14 @@ export class Migration20260411140000_hs_code_index extends Migration {
 
     // HNSW index for cosine similarity — hand-added, not produced by the generator.
     this.addSql(`create index "customs_clearance_hs_code_index_embedding_hnsw" on "customs_clearance_hs_code_index" using hnsw ("embedding" vector_cosine_ops);`)
+
+    // View alias so the query engine (which derives table name from entity class
+    // name as "hs_code_index_entries") can find the table during reindex.
+    this.addSql(`create or replace view "hs_code_index_entries" as select * from "customs_clearance_hs_code_index";`)
   }
 
   override async down(): Promise<void> {
+    this.addSql(`drop view if exists "hs_code_index_entries";`)
     this.addSql(`drop table if exists "customs_clearance_hs_code_index" cascade;`)
   }
 
