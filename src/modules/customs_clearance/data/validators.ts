@@ -12,6 +12,7 @@ export const documentClassificationSchema = z.object({
   documentType: z.enum(['bill_of_lading', 'commercial_invoice', 'packing_list', 'unknown']),
   confidence: z.enum(['high', 'medium', 'low']),
   reasoning: z.string(),
+  shipmentReference: z.string().optional(),
 })
 
 export type DocumentClassification = z.infer<typeof documentClassificationSchema>

@@ -46,7 +46,10 @@ Net Weight per carton: 12.5 kg | Gross Weight: 13.2 kg
 Dimensions per carton: 60 x 40 x 35 cm
 Total Net Weight: 625.0 kg | Total Gross Weight: 660.0 kg
 """
-Key signals: per-item or per-carton weights and dimensions, container numbers, carton counts, net/gross weight breakdowns.`
+Key signals: per-item or per-carton weights and dimensions, container numbers, carton counts, net/gross weight breakdowns.
+
+## Shipment Reference
+In addition to classifying the document type, extract a shipment reference that can be used to group related documents from the same shipment. Use the B/L number, invoice number, or any other unique identifier that ties documents to the same shipment. If the document references a B/L number, always prefer that. Return it in the shipmentReference field.`
 
 export async function classifyDocument(rawText: string): Promise<DocumentClassification> {
   assertChatConfigured()

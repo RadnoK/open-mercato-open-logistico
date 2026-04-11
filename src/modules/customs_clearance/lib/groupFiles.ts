@@ -28,17 +28,19 @@ export function classifyFileType(filename: string): DocumentType | null {
   return null
 }
 
-function extractGroupingKey(filename: string, detectedType: DocumentType | null): string {
+/** Strip all known document-type keywords and common filler words from a filename. */
+function extractGroupingKey(filename: string): string {
   let normalized = filename.toLowerCase().replace(/\.[^.]+$/, '')
 
-  // Strip detected type keywords to get the remainder
-  if (detectedType) {
-    const removalPatterns: Record<DocumentType, RegExp> = {
-      bill_of_lading: /\b(bill[\s_-]*of[\s_-]*lading|b[\s/]?l|bol|konosament)\b/gi,
-      commercial_invoice: /\b(commercial[\s_-]*invoice|invoice|inv|faktura)\b/gi,
-      packing_list: /\b(packing[\s_-]*list|pack[\s_-]*list|packlist|packing|lista[\s_-]*pakowania|(?<![a-z])pl(?![a-z]))\b/gi,
-    }
-    normalized = normalized.replace(removalPatterns[detectedType], '')
+  // Strip all document type keywords (regardless of which type was detected)
+  const allTypePatterns = [
+    /\b(bill[\s_-]*of[\s_-]*lading|b[\s/]?l|bol|konosament)\b/gi,
+    /\b(commercial[\s_-]*invoice|invoice|inv|faktura)\b/gi,
+    /\b(packing[\s_-]*list|pack[\s_-]*list|packlist|packing|lista[\s_-]*pakowania)\b/gi,
+    /\b(list|bill|pack)\b/gi,
+  ]
+  for (const pattern of allTypePatterns) {
+    normalized = normalized.replace(pattern, '')
   }
 
   // Collapse separators and trim
@@ -80,7 +82,7 @@ export function groupFiles(files: ClassifiedFile[]): { packages: GroupResult[]; 
     // Determine grouping key: folder name takes priority, then filename remainder
     const key = file.folderName
       ? file.folderName.toLowerCase().trim()
-      : extractGroupingKey(file.name, file.detectedType)
+      : extractGroupingKey(file.name)
 
     if (!groups.has(key)) {
       groups.set(key, new Map())

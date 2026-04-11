@@ -29,6 +29,7 @@ type SelectedFile = {
   folderName: string | null
   detectedType: DocumentType | null
   manualType: DocumentType | null
+  attachmentId: string | null
 }
 
 type PackageStatus = 'pending' | 'uploading' | 'creating' | 'done' | 'failed'
@@ -57,6 +58,7 @@ type BatchAction =
   | { type: 'ADD_FILES'; rawFiles: File[] }
   | { type: 'REMOVE_FILE'; fileId: string }
   | { type: 'SET_FILE_TYPE'; fileId: string; docType: DocumentType | null }
+  | { type: 'SET_CLASSIFIED_TYPES_AND_GROUP'; classifications: { fileId: string; attachmentId: string; docType: DocumentType | null; shipmentReference: string | null }[] }
   | { type: 'RUN_GROUPING' }
   | { type: 'MOVE_FILE'; fileId: string; fromPackageId: string | null; toPackageId: string | null; targetType?: DocumentType }
   | { type: 'CREATE_PACKAGE' }
@@ -76,7 +78,7 @@ function batchReducer(state: BatchState, action: BatchAction): BatchState {
         const rawFile = action.rawFiles.find(
           (f) => ((f as any).webkitRelativePath || f.name) === cf.relativePath,
         )!
-        return { ...cf, file: rawFile, manualType: null }
+        return { ...cf, file: rawFile, manualType: null, attachmentId: null }
       })
       return { ...state, files: [...state.files, ...newFiles] }
     }
@@ -96,6 +98,57 @@ function batchReducer(state: BatchState, action: BatchAction): BatchState {
         f.id === action.fileId ? { ...f, manualType: action.docType } : f,
       )
       return { ...state, files }
+    }
+
+    case 'SET_CLASSIFIED_TYPES_AND_GROUP': {
+      const classMap = new Map(action.classifications.map((c) => [c.fileId, c]))
+      const updatedFiles = state.files.map((f) => {
+        const cls = classMap.get(f.id)
+        if (!cls) return f
+        return { ...f, detectedType: cls.docType, attachmentId: cls.attachmentId }
+      })
+
+      // Group by shipment reference from LLM classification
+      const refGroups = new Map<string, Map<DocumentType, string>>()
+      const unassigned: string[] = []
+
+      for (const file of updatedFiles) {
+        const cls = classMap.get(file.id)
+        const docType = file.manualType ?? file.detectedType
+        const ref = cls?.shipmentReference?.toLowerCase().trim()
+
+        if (!docType) {
+          unassigned.push(file.id)
+          continue
+        }
+        const key = ref || `_unref_${file.id}`
+        if (!refGroups.has(key)) refGroups.set(key, new Map())
+        const group = refGroups.get(key)!
+        if (group.has(docType)) {
+          unassigned.push(file.id)
+        } else {
+          group.set(docType, file.id)
+        }
+      }
+
+      const packages: ClearancePackage[] = []
+      let idx = 1
+      for (const [ref, typeMap] of refGroups) {
+        if (typeMap.size === 0) continue
+        const label = ref.startsWith('_unref_') ? `Package ${idx}` : ref
+        packages.push({
+          id: crypto.randomUUID(),
+          label: label.charAt(0).toUpperCase() + label.slice(1),
+          fileIds: Array.from(typeMap.values()),
+          status: 'pending',
+          progress: 0,
+          clearanceId: null,
+          error: null,
+        })
+        idx++
+      }
+
+      return { ...state, files: updatedFiles, packages, unassignedFileIds: unassigned, step: 2 }
     }
 
     case 'RUN_GROUPING': {
@@ -685,26 +738,33 @@ function StepProcessing({
       const recordId = crypto.randomUUID()
 
       try {
-        // Upload files
+        // Use already-uploaded attachment IDs from the classify step
         dispatch({ type: 'UPDATE_PACKAGE_STATUS', packageId: pkg.id, status: 'uploading', progress: 0 })
         const attachmentIds: Record<string, string> = {}
 
         for (let i = 0; i < pkgFiles.length; i++) {
           const file = pkgFiles[i]
-          const fd = new FormData()
-          fd.set('entityId', 'customs_clearance.clearance_request')
-          fd.set('recordId', recordId)
-          fd.set('file', file.file)
-          const call = await apiCall<{ ok?: boolean; item?: { id: string }; error?: string }>(
-            '/api/attachments',
-            { method: 'POST', body: fd },
-            { fallback: null },
-          )
-          if (!call.ok || !call.result?.item) {
-            throw new Error(call.result?.error || `Upload failed: ${file.name}`)
+          let attId = file.attachmentId
+
+          // Upload if not already uploaded (shouldn't happen, but safety fallback)
+          if (!attId) {
+            const fd = new FormData()
+            fd.set('entityId', 'customs_clearance.clearance_request')
+            fd.set('recordId', recordId)
+            fd.set('file', file.file)
+            const call = await apiCall<{ ok?: boolean; item?: { id: string }; error?: string }>(
+              '/api/attachments',
+              { method: 'POST', body: fd },
+              { fallback: null },
+            )
+            if (!call.ok || !call.result?.item) {
+              throw new Error(call.result?.error || `Upload failed: ${file.name}`)
+            }
+            attId = call.result.item.id
           }
+
           const effectiveType = getEffectiveType(file)
-          if (effectiveType) attachmentIds[effectiveType] = call.result.item.id
+          if (effectiveType && attId) attachmentIds[effectiveType] = attId
           dispatch({ type: 'UPDATE_PACKAGE_STATUS', packageId: pkg.id, status: 'uploading', progress: Math.round(((i + 1) / pkgFiles.length) * 80) })
         }
 
@@ -853,6 +913,61 @@ export default function BatchUploadPage() {
     t('customs_clearance.batch.step_processing', 'Processing'),
   ]
 
+  const handleClassifyAndGroup = React.useCallback(async () => {
+    dispatch({ type: 'SET_PROCESSING', processing: true })
+
+    // Step 1: Upload all files to get attachment IDs
+    const uploadResults: { fileId: string; attachmentId: string }[] = []
+    for (const file of state.files) {
+      if (file.attachmentId) {
+        uploadResults.push({ fileId: file.id, attachmentId: file.attachmentId })
+        continue
+      }
+      const fd = new FormData()
+      fd.set('entityId', 'customs_clearance.clearance_request')
+      fd.set('recordId', crypto.randomUUID())
+      fd.set('file', file.file)
+      const res = await apiCall<{ ok?: boolean; item?: { id: string }; error?: string }>(
+        '/api/attachments',
+        { method: 'POST', body: fd },
+        { fallback: null },
+      )
+      if (res.ok && res.result?.item) {
+        uploadResults.push({ fileId: file.id, attachmentId: res.result.item.id })
+      }
+    }
+
+    // Step 2: Classify via API (content-based)
+    const attachmentIds = uploadResults.map((r) => r.attachmentId)
+    if (attachmentIds.length > 0) {
+      const classifyRes = await apiCall<{ results: { attachmentId: string; documentType: string; confidence: string; shipmentReference: string | null }[] }>(
+        '/api/customs_clearance/classify-files',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ attachmentIds }),
+        },
+        { fallback: null },
+      )
+
+      if (classifyRes.ok && classifyRes.result?.results) {
+        const classifications = classifyRes.result.results.map((r) => {
+          const upload = uploadResults.find((u) => u.attachmentId === r.attachmentId)
+          const docType = r.documentType === 'unknown' ? null : r.documentType as DocumentType
+          return { fileId: upload?.fileId ?? '', attachmentId: r.attachmentId, docType, shipmentReference: r.shipmentReference ?? null }
+        }).filter((c) => c.fileId)
+
+        dispatch({ type: 'SET_PROCESSING', processing: false })
+        dispatch({ type: 'SET_CLASSIFIED_TYPES_AND_GROUP', classifications })
+        return
+      }
+    }
+
+    // Fallback: no classification results, group by filename
+    dispatch({ type: 'SET_PROCESSING', processing: false })
+    dispatch({ type: 'RUN_GROUPING' })
+  }, [state.files])
+
   return (
     <Page>
       <PageHeader title={t('customs_clearance.batch.title', 'Batch Upload')} />
@@ -863,7 +978,7 @@ export default function BatchUploadPage() {
             files={state.files}
             onAddFiles={(rawFiles) => dispatch({ type: 'ADD_FILES', rawFiles })}
             onRemoveFile={(fileId) => dispatch({ type: 'REMOVE_FILE', fileId })}
-            onNext={() => dispatch({ type: 'RUN_GROUPING' })}
+            onNext={handleClassifyAndGroup}
           />
         )}
         {state.step === 2 && <StepReview state={state} dispatch={dispatch} />}
