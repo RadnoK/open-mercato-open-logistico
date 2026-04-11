@@ -1,0 +1,49 @@
+import { generateObject } from 'ai'
+import type { ZodSchema } from 'zod'
+import { getParsingModel } from '../../../lib/openrouter'
+import { DocumentType } from '../data/entities'
+import {
+  billOfLadingSchema,
+  commercialInvoiceSchema,
+  packingListSchema,
+} from '../data/validators'
+
+const SYSTEM_PROMPT = `You are a customs document parser. Extract structured data from the provided shipping document text. Be precise with numbers, dates, and identifiers. If a field is not present in the document, omit it.`
+
+const schemaByType: Record<DocumentType, ZodSchema> = {
+  [DocumentType.BILL_OF_LADING]: billOfLadingSchema,
+  [DocumentType.COMMERCIAL_INVOICE]: commercialInvoiceSchema,
+  [DocumentType.PACKING_LIST]: packingListSchema,
+}
+
+const labelByType: Record<DocumentType, string> = {
+  [DocumentType.BILL_OF_LADING]: 'Bill of Lading',
+  [DocumentType.COMMERCIAL_INVOICE]: 'Commercial Invoice',
+  [DocumentType.PACKING_LIST]: 'Packing List',
+}
+
+export function getSchemaForDocumentType(documentType: DocumentType): ZodSchema {
+  return schemaByType[documentType]
+}
+
+export async function parseDocument(
+  rawText: string,
+  documentType: DocumentType,
+): Promise<{ data: unknown; errors: string[] }> {
+  const schema = schemaByType[documentType]
+  const label = labelByType[documentType]
+
+  try {
+    const result = await generateObject({
+      model: getParsingModel(),
+      schema,
+      system: SYSTEM_PROMPT,
+      prompt: `Extract all fields from this ${label} document:\n\n${rawText}`,
+    })
+
+    return { data: result.object, errors: [] }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    return { data: null, errors: [message] }
+  }
+}
