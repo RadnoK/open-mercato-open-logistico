@@ -142,16 +142,193 @@ Agent at Destination: Maersk Polska Sp. z o.o., ul. Postepu 18B, 02-676 Warsaw, 
 
 Signed for the Carrier Maersk A/S as Agent`,
   },
+  {
+    label: 'Set 7 — Coffee cups (123 cartons)',
+    text: `BILL OF LADING
+SET 7
+Non-Negotiable COPY — Ocean or Combined Transport Bill of Lading
+
+Shipper / Exporter: Ningbo Huaxin Trade Co., Ltd.
+Room 501, Building 9, Haishu Tech Park, No.55 Zhongshan Rd., Haishu District, Ningbo, China
+TEL: +86-574-87112200 FAX: +86-574-87112201
+
+Consignee: Vesta Trading Ltd.
+Saksahanskoho Str., 42/7, Kyiv, Ukraine, 01033
+Andrii Kovalenko, +380671234567
+
+Notify Party: Same as Consignee
+
+Forwarding Agent: Nordic Freight Services China Limited Ningbo Branch
+For Delivery of Goods Apply to: Nordic Freight Services Poland Sp. z o.o.
+Swietojanska 12, Tower B, 5th Floor, 81-368 Gdynia, Poland
+
+Document Number: S26SNG20033441
+B/L No.: 26NG20033441
+
+Vessel / Voyage: COSCO FORTUNE / 718E
+Place of Receipt: Ningbo, China
+Port of Loading: Ningbo Pt, China
+Port of Discharge: Gdansk, Poland
+Final Destination: Gdansk, Poland
+
+Container / Seal | No. of Packages | Description of Goods | Gross Weight | Measurement
+MSKU7234567 / CN5599221 | 123 CARTON(S) | COFFEE CUP | 1791 KG | 9.69 M3
+1 x 40HC | | |
+Mode: CFS/CFS | | |
+
+SHIPPED ON BOARD 24-Jan-26
+FREIGHT COLLECT
+
+Carrier's Receipt: ONE HUNDRED AND TWENTY THREE CARTON(S)
+Freight Charges Payable at: Gdansk, Poland
+No. of Original B/L: 3 (THREE)
+Place and Date of Issue: Ningbo, 12-Mar-26
+
+Signed for the Carrier Nordic Freight Services International A/S
+by Nordic Freight Services China Limited Ningbo Branch as Agent of the Carrier`,
+  },
+  {
+    label: 'Set 8 — Auto brake parts (7 pallets)',
+    text: `MTD BILL OF LADING
+SET 8
+MTD No.: BLR/GDY/09123
+Express BL
+
+Consignor: Geodis India Pvt. Ltd.
+Prestige Towers, No.118, 6th Floor, 3rd Main, Opp. HDFC Bank, 2nd Stage,
+Indiranagar, Near Apollo Pharmacy
+Bangalore, Karnataka, India 560071
+TEL: +91-80-41567800 FAX: +91-80-41567824
+
+Consignee (or order): To the Holder of Geodis India Pvt. Ltd. Seaway BL: BLR/GDY/09123A
+
+Notify Party: Continental Brake Systems Poland Sp. z o.o.
+Logipark Sp. z o.o. ul. Traugutta 12, 51-163 Wroclaw, Poland
+EMAIL: marek.nowak@contbrake.com
+
+Carrier: Universal Freight Ltd
+Horizon Tower, 8th Floor, LBS Marg, Vikhroli, Mumbai - 400 079
+CIN No.: L63020MH2006PLC084612
+FMC Reg. No. 034921 | MTD/DGS/5192/AUG/2029
+
+Delivery Agent: Scan Global Logistics Polska Sp. z o.o.
+Budynek Baltic Plaza, Waszyngtona 15-17, 81-342 Gdynia
+
+Place of Acceptance: Bangalore
+Port of Loading: Nhava Sheva
+Port of Discharge: Gdynia
+Vessel & Voyage No.: ONE INNOVATION (012E)
+Place of Delivery: Gdynia
+
+Container No.(s) | Marks and numbers | Packages / Description | Gross Weight | Measurement
+MSKU 912478-5 | : 40 HC | 7 PALLETS AS PER ATTACHED SHEET. | 3605.000 KG | 7.492 CBM
+Seal: IN2983979 |
+Cust. Seal: 6550569
+
+Shipping Bill Details: 7781616 : 04/11/2025
+
+ATTACHED LIST TO BL NO. BLR/GDY/09123:
+Marks: 1-7 | APEX FORGING INDIA LIMITED | APX PART# FG00812
+7 PALLETS | HS/NCM: 87083000
+FORGED & MACHINED PARTS FOR AUTOMOBILE
+AUTOMOTIVE COMPONENTS — ADJUSTING NUT, FOUNDATION BRAKE
+PART # 7514334165
+INV NO: EX1357000464 DT: 31-10-2025
+SB NO: 7781616 DT: 04-11-2025
+HS CODE: 87083000
+NET WEIGHT: 3157.000 KGS
+Total: 7 pallets | 3605.000 KG | 7.492 CBM
+
+FREIGHT PREPAID
+FREIGHT AS ARRANGED
+DAP SHIPMENT / DOOR DELIVERY
+ALL DESTINATION CHARGES ARE PREPAID
+LCL/LCL CFS/DOOR
+CUSTOM CLRS ON CNEE A/C
+EXPRESS RELEASE
+
+Number of original BL/MTD(s): 0
+Place and date of issue: Bangalore, 17-November-2025
+
+Signed for Universal Freight Ltd as Agent for the Carrier`,
+  },
+  {
+    label: 'Set 9 — Rubber parts (1 pallet)',
+    text: `MTD BILL OF LADING
+SET 9
+MTD No.: TKL/GDY/08321
+Express BL
+
+Consignor: Flexon Rubber India Limited
+Plot No. 14-A, Sector - 8, Ecotech - 3, Greater Noida,
+Uttar Pradesh-201306
+
+Consignee (or order): B. Mueller Hydraulic Systems Swidnica Sp. z o.o.
+Ul. Metalowa 7, PL-58-100 Swidnica, Poland
+Kind Attn. Mr. Tomasz Jankowski - Wierzbicka
+
+Notify Party: Same as Consignee
+
+Carrier: Universal Freight Ltd
+Horizon Tower, 8th Floor, LBS Marg, Vikhroli, Mumbai - 400 079
+CIN No.: L63020MH2006PLC084612
+FMC Reg. No. 034921 | MTD/DGS/5192/AUG/2029
+
+Delivery Agent: Scan Global Logistics Polska Sp. z o.o.
+Waszyngtona 15-17, 81-342 Gdynia, Poland
+
+Place of Acceptance: Tughlakabad
+Port of Loading: Mundra
+Port of Discharge: Gdynia
+Vessel & Voyage No.: OOCL BERLIN (1QGH2X2NB)
+Place of Delivery: 58-100 Swidnica via Gdynia
+
+Container No.(s) | Marks and numbers | Packages / Description | Gross Weight | Measurement
+TRHU 567123-4 | : 40 HC | 1 PALLET AS PER ATTACHED SHEET. | 271.000 KG | 0.983 CBM
+Seal: M 1709032 |
+C.Seal: 739180
+
+Shipping Bill Details: 8714639 : 05/12/2025
+
+ATTACHED LIST TO BL NO. TKL/GDY/08321:
+Marks: 01-01 PALLET | LCL/LCL CFS/DOOR
+SAID TO CONTAIN:
+01 PALLET ONLY CONTAINING
+AUTOMOBILE RUBBER PARTS
+GROMMET OAU 525
+809 ARTICLE NO.3.001.622-00 (0211171A)
+INVOICE NO. 37311922 DT. 26.11.2025
+HS CODE: 40169990
+IEC NO. 5215000062
+NET. WT.: 240.000 KGS
+Total: 1 pallet | 271.000 KG | 0.983 CBM
+
+FREIGHT PREPAID
+INLAND HAULAGE PREPAID
+DOOR DELIVERY PREPAID
+DESTINATION CHARGES PREPAID
+TRUCKING CHARGES: PREPAID
+DESTINATION CUSTOM CLEARANCE: PREPAID
+DUTY AND TAXES ON CONSIGNEE A/C
+Shipped on Board: 19/12/2025
+EXPRESS RELEASE
+
+Number of original BL/MTD(s): 0
+Place and date of issue: New Delhi, 19-December-2025
+
+Signed for Universal Freight Ltd as Agent for the Carrier`,
+  },
 ]
 
 /**
- * Set 4 is a Waybill — structurally similar to a B/L but titled
+ * Waybills — structurally similar to a B/L but titled
  * "WAYBILL - NON NEGOTIABLE". The classifier may return bill_of_lading
  * (functionally equivalent for customs) or unknown.
  */
-export const WAYBILL_SAMPLE: DocumentSample = {
-  label: 'Set 4 — JCB wheel loaders (waybill)',
-  text: `WAYBILL - NON NEGOTIABLE
+export const WAYBILL_SAMPLES: DocumentSample[] = [
+  {
+    label: 'Set 4 — JCB wheel loaders (waybill)',
+    text: `WAYBILL - NON NEGOTIABLE
 SET 4
 Waybill No.: AMC2491222 | Voyage: 0PEETW1MA
 
@@ -193,7 +370,55 @@ No. of Original Waybills: ZERO (0) - Non Negotiable
 Discharge Port Agent: CMA CGM POLSKA SP Z OO, ul. Polska 13A, Gdynia, Poland
 
 SIGNED FOR THE CARRIER CMA CGM S.A. BY CMA CGM Agencies (India) Pvt Ltd as agents for the carrier`,
-}
+  },
+  {
+    label: 'Set 6 — Pumps & sprayers (846 cartons, waybill)',
+    text: `DRAFT WAYBILL — NON NEGOTIABLE
+SET 6
+Waybill Number: NGP9988776A | Voyage: 1FL2AW1MA
+
+Carrier: CMA CGM S.A.
+CMA CGM Société Anonyme au Capital de 234 988 330 Euros
+Head Office: 4, quai d'Arenc - 13002 Marseille - France
+
+Shipper: Pacific Bridge Trading Co., Ltd
+Room 8A, Building 12, Futian Commerce Center, Futian District, Shenzhen, China
++86-755-83456789 | VAT NO: 91440300MA7XYZ1234
+
+Consignee: Black Sea Logistics Ltd
+Deribasivska Str., 25, Of. 3, 65014, Ukraine, Odesa
+CODE 41234567
+
+Notify Party: Same as Consignee
+
+Place of Receipt: Ningbo
+Port of Loading: Ningbo, China
+Vessel: CMA CGM Georg Forster
+Port of Discharge: Gdansk, Poland
+Freight to be Paid at: Ningbo
+
+Container / Seal | No. and Kind of Packages | Description | Gross Weight Cargo (KGS) | Tare (KGS) | Measurement (CBM)
+TCLU8812345 / K9912345 | 1 x 40HC | 846 CARTONS | 9829.300 | 3850 | 62.431
+N/M | | FOAM PUMP |
+| | LOTION PUMP |
+| | FOAM TRIGGER SPRAYER |
+| | TRIGGER SPRAYER |
+| | FINE MIST SPRAYER |
+| | MOLD SPARE PART |
+| | HBL NO.: PBTRD26020112A |
+| | HBL NO.: PBTRD26020112B |
+| | GOODS IN TRANSIT TO UKRAINE |
+
+Total: 1 CONTAINER(S) | 846 CARTONS
+SAY EIGHT HUNDRED FORTY-SIX CARTONS
+
+Number of Original Waybills: ZERO (0)
+Place and Date of Issue: Ningbo, 14 JAN 2026
+
+SIGNED FOR THE CARRIER CMA CGM S.A.
+BY CMA CGM LIUZHOU as agents for the carrier CMA CGM S.A.`,
+  },
+]
 
 // ── Commercial Invoices ──────────────────────────────────────────────────
 
@@ -331,6 +556,175 @@ S6S002356, S6S002660, S6S002505, S6S002661, S6S002354.
 
 Seller Set 5 - Assistant General Manager, Compliance Control Dept.`,
   },
+  {
+    label: 'Set 6 — Mold spare part (1 set, EUR)',
+    text: `COMMERCIAL INVOICE
+SET 6
+
+Seller: Dongfang Precision Mould Co., Ltd.
+15 Changjiang Road, Jiaojiang, Taizhou, Zhejiang, China
+
+INVOICE NO: DF260201A DATE: 5 JAN, 2026
+
+To: Limited Liability Company «Greenpack» (Greenpack)
+45 Shevchenko Str., Bldg 3, Irpin, Kyiv Region, Ukraine
+
+Port of Loading: Ningbo, China Port of Discharge: (not specified)
+
+Marks | Description of Goods | Quantity | Unit Price | Amount
+YC | HS CODE: 8480719090 | | FOB |
+   | MOLD SPARE PART | 1 SET | EUR 3,347.00 | EUR 3,347.00
+   | TOTAL | 1 SET | | EUR 3,347.00
+
+SAY TOTAL EUROS THREE THOUSAND, THREE HUNDRED AND FORTY-SEVEN ONLY.
+THE COUNTRY OF ORIGIN IS CHINA
+
+Taizhou City Yichuan Mould Co., Ltd.`,
+  },
+  {
+    label: 'Set 7 — Thermal mugs & thermos (6000 pcs, USD)',
+    text: `INVOICE
+SET 7
+
+Seller: Ningbo Huaxin Trade Co., Ltd.
+Room 501, Building 9, Haishu Tech Park, No.55 Zhongshan Rd., Haishu District, Ningbo, China
+TEL: 86-0574-87112200 FAX: 86-0574-87112201
+
+INV.NO: HX26-22VT S/C NO: HX25301-VT3
+INV.DATE: 7-Jan-26
+
+Sold To: Vesta Trading Ltd
+Ukraine, 01033, Kyiv, Saksahanskoho Street 42/7
+
+P.O.E.: Ningbo, China P.O.D.: Gdansk, Poland
+
+Marks&Nos. | Description | Quantity | Units Price | Amount(USD)
+           |             |          | FOB NINGBO, CHINA |
+VESTA TRADING LLC. | Thermal Mug Dubai with LED Display 510 ml | 3,000 PCS | 2.20 | 6,600.00
+MODEL: TEMP | Thermos Temp 2 450 ml | 3,000 PCS | 1.45 | 4,350.00
+MADE IN CHINA |
+
+TOTAL: 6,000 PCS | | 10,950.00
+
+SAY TOTAL IN US.DOLLARS TEN THOUSAND NINE HUNDRED AND FIFTY ONLY.
+
+Ningbo G-Teng Trade Co., Ltd`,
+  },
+  {
+    label: 'Set 8 — Auto brake parts (8064 nos, EUR)',
+    text: `CUSTOMS INVOICE
+SET 8
+
+IEC: 0399060278 | GSTIN: 29AABCM6632J1Z8
+
+Exporter: CIE Automotive India Limited
+(Bill Forge Division) Plant - 2
+98/L, KIADB Indl. Area, Phase-II, Jigani,
+Bangalore - 560 105, Karnataka, India
+TEL: 91 80 29606041 FAX: 91 80 29606051
+
+Invoice No. & Date: EX1246000353 DATED 31-10-2025
+Buyer's Order No. & Date: 5500272445 Dt 01.01.2020
+
+Registered Office: CIE Automotive India Limited
+Suite F9D, Grand Hyatt Plaza (Lobby Level),
+Off Western Express Highway, Santacruz (E) Mumbai - 400 055
+
+Consignee: ZF CV Systems Poland Sp. z o.o.
+@SprintBOX sp.z o.o.
+EXT Warehouse for WABCO PL, Kwiatkowkiego 5, 52-407 Wroclaw, Poland
+Kind Attn: Beata Hetnarowicz
+Tel No.: +48 71 749 50 23 | e_mail id: beata.hetnarowicz@zf.com
+
+Buyer (if other than consignee): ZF CV Systems Poland Sp. z o.o.
+ul. Ostrowskiego 34, 53-238 Wroclaw, Poland
+BDO: 000014670 | VAT-No.: PL7291004815
+
+Pre-carriage by: BY ROAD | Place of Receipt: ICD BANGALORE
+Port of Loading: Nhava Sheva Port
+Port of Discharge: Warsaw, Poland | Final Destination: Wroclaw, Poland
+Country of Origin: INDIA | Country of Final Destination: POLAND
+Terms of Delivery & Payment: DAP
+
+REX #: INREX0399060278EC001
+
+Marks & Nos / Container no | Description of Goods | Net Weight | Quantity (NOS) | Rate (EUR) | Amount (EUR)
+1 to 07 | SEVEN PALLETS | Parts & Accessories of the Motor Vehicles | 3157 Kgs | 8064 Nos | 4.48640 | 36,178.33
+| | Machined parts/components made wholly or predominantly |
+| | of alloy steel, forged or manufactured through forging process |
+| | (DB SI No.: 870830) - DB002 & 003 |
+| | (CTH No.: 87083000) - GNX200 |
+| | FORGED & MACHINED PARTS FOR AUTOMOBILE |
+| | AUTOMOTIVE COMPONENTS |
+| | Adjusting Nut, Foundation Brake |
+| | Part # 6403223054 |
+| | CIE Part # WB00635 |
+
+NET WEIGHT: 3157.00 KG
+GRS WEIGHT: 3605.00 KG
+Total amount in EURO: 36,178.33
+
+Amount Chargeable: EURO Thirty Six Thousand One Hundred Seventy Eight and cents Thirty Three Only.
+
+For CIE Automotive India Limited
+Nagendra Murthy .C .N — Manager-Production Control & Logistics
+BANGALORE/ 31.10.2025`,
+  },
+  {
+    label: 'Set 9 — Rubber parts (120000 pcs, EUR)',
+    text: `COMMERCIAL INVOICE
+SET 9
+
+Manufacturer & Exporter: Woco Tech Elastomere Noida Limited
+Plot No.27-I, 27-J, Sector-31,
+Ecotech - I, Greater Noida - 201310 (UP), India
+CIN NO.U34300DL2004PLC125216
+Tel. Phone Nos. 91-120-4505400, 2547721 | Fax No. 91-120-2545662
+
+Invoice No. & Date: 26200811 DT.26.11.2025
+Exporter Code No.: 4104000051
+Buyer's Order No. & Date: 5500018537/00010 Dt.04.01.2018
+GSTIN: 09AAACW5183B1ZE
+Delivery No.16262
+
+Consignee: A. Kayser Automotive Systems Klodzko, Sp. z o.o.
+Ul. Przemyslowa 3, PL-57-312 Jaszkowa Dolna, Poland
+Kind Attn. Mr. Klaudia Michalak-Wierzbicka
+Tel./Phone: +48746335782
+
+Buyer (if other than Consignee): Same
+
+Country of Origin: INDIA | Country of Final Destination: Poland
+Terms of Delivery and Payment: Delivery - DAP
+Payment - D/A 60 Days
+ICICI Bank Limited, K-1, Senior Mall, Sector-18, Noida - 201301 (U.P.)
+Current A/c No.0031060011310 | AD CODE - 6390034 | Swift Code-ICICINBBCTS
+
+Pre-carriage by: By Road | Place of Receipt by Pre-Carrier: ICD, TKD / DADRI
+Port of Loading: Nhavasheva, Mumbai
+Port of Discharge: Hamburg | Final Destination / Place of Delivery: Gdynia
+
+No. & Kind of Packages: 24/01/01 to 24/01/24
+
+Sr. No. | Article No. | Description of Goods | Quantity (Nos.) | Rate (per 100 pcs.) | Amount (Euro)
+1 | 3.001.622-00 (0211171A) | Automobile Rubber Parts — Grommet OAU 525 809 | 120000 | 6.50 | 7800.00
+
+No. of BOXES: 24
+Total Euro: 7800.00
+G.Total Euro: 7800.00
+
+Amount Chargeable (in Words): EURO SEVEN THOUSAND EIGHT HUNDRED ONLY
+
+EXPORT UNDER 100% EOU SCHEME
+EOU Shipment No. WTENL- 811 (LCL)
+
+STATEMENT ON ORIGIN:
+The Exporter INREX4104000051N7038 of the products covered by this document declares that,
+except where otherwise clearly indicated, these products are of India Preferential Origin.
+
+For Woco Tech Elastomere Noida Ltd.
+Authorised Signatory`,
+  },
 ]
 
 // ── Packing Lists ────────────────────────────────────────────────────────
@@ -430,6 +824,186 @@ TOTAL: NO. OF PACKAGES: 24 SETS | NET WEIGHT: 56,167 KGS | GROSS WEIGHT: 56,167 
 
 Seller Set 5 - Assistant General Manager, Compliance Control Dept.`,
   },
+  {
+    label: 'Set 6 — Mold spare part (1 set)',
+    text: `PACKING LIST
+SET 6
+
+Seller: Dongfang Precision Mould Co., Ltd.
+15 Changjiang Road, Jiaojiang, Taizhou, Zhejiang, China
+
+INVOICE NO: DF260201A DATE: 05 JAN, 2026
+
+To: Limited Liability Company «Greenpack» (Greenpack)
+45 Shevchenko Str., Bldg 3, Irpin, Kyiv Region, Ukraine
+
+DESCRIPTION OF GOODS | QUANTITY | Packaging(CASE) | G.W.(KGS) | N.W.(KGS) | MEAS(CBM)
+MOLD SPARE PART | 1 SET | 1 CASE | 13.8KGS | 13.8KGS | 0.021CBM
+HS CODE: 8480719090 |
+
+TOTAL | 1 SET | 1 CASE | 13.8KGS | 13.8KGS | 0.021CBM
+
+MARKS: YC
+THE COUNTRY OF ORIGIN IS CHINA
+
+Taizhou City Yichuan Mould Co., Ltd.`,
+  },
+  {
+    label: 'Set 6 — Pumps & sprayers (845 cartons)',
+    text: `PACKING LIST
+SET 6
+
+Seller: Yuyao Hengda Plastic Industry Co., Ltd
+No.88 Mingshan Road, Lizhou Town, Yuyao City, Zhejiang Province, P.R. China
+
+INV NO: HD2025Y221 INV DATE: 26/1/8
+CONTRACT NO: 020824 CONTRACT DATE: 01.07.2024
+
+To: Limited Liability Company «Greenpack» (Greenpack LLC)
+45 Shevchenko Str., Bldg 3, Irpin, Kyiv Region, Ukraine
+tel.: +38(04597)5-22-18
+
+Country of origin: China Terms of delivery: FOB Ningbo
+
+MARK | DESCRIPTION | PKG (CTN) | QTY (PCS) | G.W. (KGS) | N.W. (KGS) | MEAS (M3)
+GREENPACK LLC | NB106-F Foam pump with transparent cover Size: 42/410 Color: white Tube length: 125MM after gasket | 250 | 100000 | 2925 | 2675 | 17.40
+| NB201 Trigger sprayer, Sprayer/steam Size: 28/410 Color: all white Tube length: 265MM after gasket | 140 | 70000 | 1505 | 1365 | 11.06
+| NB104-E Lotion pump Screw lock lotion pump, smooth Dosage: 4cc Size: 28/410 Color: black Tube length: 210MM after gasket | 240 | 120000 | 2748 | 2484 | 16.05
+| NB304 Fine mist sprayer, ribbed Size: 24/410 Color: black head and closure, natural cap Tube length: 180MM after gasket | 75 | 150000 | 1132.5 | 1050 | 6.84
+| NB201 Foam Trigger sprayer metal mess Size: 28/410 Color: head in red, others all white Tube length: 265MM after gasket | 140 | 70000 | 1505 | 1365 | 11.06
+
+TOTAL | 845 | 510000 pcs | 9815.50 | 8939.00 | 62.41
+
+SAY TOTAL: SAY EIGHT HUNDRED FORTY FIVE CARTONS ONLY`,
+  },
+  {
+    label: 'Set 7 — Thermal mugs & thermos (123 cartons)',
+    text: `PACKLIST
+SET 7
+
+Seller: Ningbo Huaxin Trade Co., Ltd.
+Room 501, Building 9, Haishu Tech Park, No.55 Zhongshan Rd., Haishu District, Ningbo, China
+TEL: 86-0574-87112200 FAX: 86-0574-87112201
+
+DATE: 7-Jan-26
+INV. NO: HX26-22VT
+
+To: Vesta Trading LLC.
+
+Marks&Nos. | Description | Quantity | Package | G.W/N./W(kg) | Vol.(m3)
+VESTA TRADING LLC. | Thermal Mug Dubai with LED Display 510 ml | 3,000 PCS | 60 CTNS | 900.00 / 840.00 | 5.330
+MODEL: TEMP | Thermos Temp 2 450 ml | 3,000 PCS | 63 CTNS | 891.00 / 831.00 | 4.360
+MADE IN CHINA |
+
+TOTAL: | | 123 CTNS | 1791.00 / 1671.00 | 9.69
+
+SAY TOTAL PACKED IN ONE HUNDRED AND TWENTY-THREE CARTONS ONLY.
+
+Ningbo G-Teng Trade Co., Ltd`,
+  },
+  {
+    label: 'Set 8 — Auto brake parts (7 pallets)',
+    text: `CUSTOMS PACKING LIST
+SET 8
+
+IEC: 0399060278 | GSTIN: 29AABCM6632J1Z8
+
+Exporter: CIE Automotive India Limited
+(Bill Forge Division) Plant - 2
+98/L, KIADB Indl. Area, Phase-II, Jigani,
+Bangalore - 560 105, Karnataka, India
+
+Invoice No. & Date: EX1246000353 DATED 31-10-2025
+Buyer's Order No. & Date: 5500272445 Dt 01.01.2020
+
+Consignee: ZF CV Systems Poland Sp. z o.o.
+@SprintBOX sp.z o.o.
+EXT Warehouse for WABCO PL, Kwiatkowkiego 5, 52-407 Wroclaw, Poland
+
+Buyer: ZF CV Systems Poland Sp. z o.o.
+ul. Ostrowskiego 34, 53-238 Wroclaw, Poland
+
+Pre-carriage by: BY ROAD | Place of Receipt: ICD BANGALORE
+Port of Loading: Nhava Sheva Port
+Port of Discharge: Warsaw, Poland
+Country of Origin: INDIA | Country of Final Destination: POLAND
+Terms of Delivery & Payment: DAP
+
+Marks & Nos / Container no | Description of Goods | Quantity (NOS) | Remarks
+1 to 07 | SEVEN PALLETS |
+| FORGED & MACHINED PARTS FOR AUTOMOBILE |
+| AUTOMOTIVE COMPONENTS |
+| Adjusting Nut, Foundation Brake |
+| Part # 6403223054 |
+| CIE Part # WB00635 |
+| (DB SI No.: 870830) - DB002 & 003 |
+| (CTH No.: 87083000) - GNX200 |
+| | PALLET #: 1 | 1152
+| | PALLET #: 2 | 1152
+| | PALLET #: 3 | 1152
+| | PALLET #: 4 | 1152
+| | PALLET #: 5 | 1152
+| | PALLET #: 6 | 1152
+| | PALLET #: 7 | 1152
+| | TOTAL | 8064
+
+NET WEIGHT: 3157.00 KG
+GRS WEIGHT: 3605.00 KG
+DIMENSION: 1270 X 870 X 950 (LxBxH) (in mm) * Seven Pallets
+
+CIE Automotive India Limited
+Nagendra Murthy .C .N — Manager-Production Control & Logistics`,
+  },
+  {
+    label: 'Set 9 — Rubber parts (1 pallet, 24 boxes)',
+    text: `PACKING LIST
+SET 9
+
+Manufacturer & Exporter: Woco Tech Elastomere Noida Limited
+Plot No.27-I, 27-J, Sector-31,
+Ecotech - I, Greater Noida - 201310 (UP), India
+
+Invoice No. & Date: 26200811 DT.26.11.2025
+Exporter Code No.: 4104000051
+Buyer's Order No. & Date: 5500018537/00010 Dt.04.01.2018
+Delivery No.16262
+
+Consignee: A. Kayser Automotive Systems Klodzko, Sp. z o.o.
+Ul. Przemyslowa 3, PL-57-312 Jaszkowa Dolna, Poland
+Kind Attn. Mr. Klaudia Michalak-Wierzbicka
+Tel./Phone: +48746335782
+
+Country of Origin: INDIA
+Terms of Delivery and Payment: Delivery - DAP, Payment - D/A 60 Days
+
+Pre-carriage by: By Road | Place of Receipt: ICD, TKD / DADRI
+Port of Loading: Nhavasheva, Mumbai
+Port of Discharge: Hamburg | Place of Delivery: Gdynia
+
+No. & Kind of Packages: 24/01/01 to 24/01/24
+
+Sr. No. | No. of Box | Mode of Packing | Article No. | Description | Qty (Nos.) | Nos. / Box | Net Wt. (Kgs)
+1 | 24 | Palletised Corrugated Box | 3.001.622-00 (0211171A) | Automobile Rubber Parts — Grommet OAU 525 809 | 120000 | 5000 | 240.00
+
+N.Wt(Kgs): 240.00
+G.Wt.(Kgs): 271.00
+T.No.Boxes: 24
+
+TOTAL: 120000
+Grand Total: 120000
+
+Dimension of Wooden Pallet: 1
+1145 x 800 x 1080 mm. 01 Pallet (24 No. Boxes)
+
+T G.Wt.(Kgs): 271.00
+T.N.Wt(Kgs): 240.00
+
+EXPORT UNDER 100% EOU SCHEME
+EOU Shipment No. WTENL- 811 (LCL)
+
+For Woco Tech Elastomere Noida Ltd.
+Authorised Signatory`,
+  },
 ]
 
 // ── Random / unrelated text ──────────────────────────────────────────────
@@ -440,3 +1014,54 @@ widely expected by market analysts. In other news, the latest employment
 data from the Bureau of Labor Statistics showed a moderate increase in
 non-farm payrolls, with the unemployment rate holding steady at 3.7%.
 Weather forecasts indicate a mild winter ahead for most of Western Europe.`
+
+/**
+ * AIS (Automated Import System) declaration — a Polish customs form,
+ * NOT a shipping document. Should classify as "unknown".
+ */
+export const AIS_DECLARATION_SAMPLE: DocumentSample = {
+  label: 'Set 7 — AIS declaration (Polish customs form)',
+  text: `DEKLARACJA SKRÓCONA AIS PLUS
+SET 7
+
+LRN: 26LRNX8AB002199KT MRN: 26PL32201D0022X1R7
+Kod oddziału: —
+Data MRN: 2026-03-24 19:59
+Masa całkowita brutto: 1791
+Przewidywana data i godzina przybycia: 2026-03-24 00:00
+Kod szczególnych okoliczności: F50
+UC Zgłoszenia: PL322010 UC Kontrolny: PL322010
+Agencja: NFRT AC
+
+1. Przesyłka
+Numer UCR: 26NG20033441 Masa brutto: 1791
+
+1.1. Towar 1
+Opis towaru: kubki termiczne
+Termin czasowego składowania: 2026-06-22
+Kod CN: 96170000
+
+1.1.1. Opakowania
+Rodzaj opakowań: PA Ilość opakowań: 123
+Oznaczenia przesyłek: 26NG20033441
+
+1.3. Odbiorca
+Nazwa: Vesta Trading Ltd
+Ulica i nr domu: 42/7, Saksahanskoho Street
+Kod pocztowy: 01033 Miejscowość: Kyiv, Ukraine Kraj: UA
+
+1.5. Szczegóły transportu
+Numer kontenera: MSKU7234567 Status wypełnienia kontenera: B
+
+2. Zgłaszający
+Nazwa: Nordic Freight Services Poland Sp. z o.o.
+Ulica i nr domu: Morska 45
+Kod pocztowy: 80-557 Miejscowość: Gdańsk Kraj: PL
+EORI: PL539000812300000
+
+5. Miejsce wyładunku
+Lokalizacja: Gdańsk UNLOCODE: PLGDN Kraj: PL
+
+7. Środek transportu przy przybyciu
+Numer identyfikacyjny: MSKU7234567 Rodzaj identyfikacji: 30`,
+}
