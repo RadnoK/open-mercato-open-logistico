@@ -18,6 +18,9 @@ const schemaByType: Record<DocumentType, ZodSchema> = {
   [DocumentType.PACKING_LIST]: packingListSchema,
 }
 
+/** Maximum characters sent to the LLM for parsing (guards against context-limit overflows). */
+export const MAX_PARSE_TEXT_LENGTH = 50_000
+
 const labelByType: Record<DocumentType, string> = {
   [DocumentType.BILL_OF_LADING]: 'Bill of Lading',
   [DocumentType.COMMERCIAL_INVOICE]: 'Commercial Invoice',
@@ -40,7 +43,7 @@ export async function parseDocument(
       model: getParsingModel(),
       schema,
       system: SYSTEM_PROMPT,
-      prompt: `Extract all fields from this ${label} document:\n\n${rawText}`,
+      prompt: `Extract all fields from this ${label} document:\n\n${rawText.slice(0, MAX_PARSE_TEXT_LENGTH)}`,
     })
 
     return { data: result.object, errors: [] }
