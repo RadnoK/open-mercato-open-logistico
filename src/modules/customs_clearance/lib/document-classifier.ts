@@ -30,7 +30,7 @@ export interface ClassifiedSet {
 export class ClassificationError extends Error {
   constructor(
     message: string,
-    readonly code: 'missing_type' | 'duplicate_type' | 'unknown_type' | 'empty_set',
+    readonly code: 'missing_type' | 'duplicate_type' | 'unknown_type' | 'empty_set' | 'low_confidence',
     readonly details: { expected?: string[]; actual: Record<string, number> },
   ) {
     super(message)
@@ -61,6 +61,21 @@ export async function classifyAndValidateSet(
       return { ...att, classification }
     }),
   )
+
+  // Reject low-confidence classifications before further validation —
+  // a wrong classification cascades into using the wrong extraction schema.
+  const lowConfidence = classified.filter((c) => c.classification.confidence === 'low')
+  if (lowConfidence.length > 0) {
+    const counts: Record<string, number> = {}
+    for (const c of classified) {
+      counts[c.classification.documentType] = (counts[c.classification.documentType] || 0) + 1
+    }
+    throw new ClassificationError(
+      `Low confidence classification for ${lowConfidence.length} attachment(s): ${lowConfidence.map((c) => c.attachmentId).join(', ')}`,
+      'low_confidence',
+      { expected: [...EXPECTED_TYPES], actual: counts },
+    )
+  }
 
   // Count by document type
   const counts: Record<string, number> = {}
