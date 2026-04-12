@@ -243,7 +243,6 @@ const workflowDefinition = {
           activityId: "suggest_hs_codes",
           activityName: "Suggest HS Codes for Items",
           activityType: "EXECUTE_FUNCTION",
-          async: true,
           config: {
             functionName: "customsClearance.suggestHsCodes",
             args: { clearanceRequestId: "{{context.clearanceRequestId}}" },
