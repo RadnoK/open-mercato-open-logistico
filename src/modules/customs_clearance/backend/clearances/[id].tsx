@@ -10,7 +10,7 @@ import { apiCall } from '@open-mercato/ui/backend/utils/apiCall'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
 import { useRouter } from 'next/navigation'
 import { cn } from '@open-mercato/shared/lib/utils'
-import { FileText, CheckCircle, XCircle, AlertTriangle, ChevronDown, Trash2, RefreshCw, AlertCircle, Circle, ExternalLink } from 'lucide-react'
+import { FileText, CheckCircle, XCircle, AlertTriangle, ChevronDown, ChevronRight, Trash2, RefreshCw, AlertCircle, Circle, ExternalLink } from 'lucide-react'
 import { useAppEvent } from '@open-mercato/ui/backend/injection/useAppEvent'
 import { MobileWorkflowTimeline, type TimelineStep } from '@open-mercato/core/modules/workflows/components/mobile/MobileWorkflowTimeline'
 
@@ -379,7 +379,6 @@ function ConsistencyTab({ report }: { report: ConsistencyCheckResult[] | null })
 
 function HsClassificationTab({ items, clearanceId, onComplete }: { items: ClearanceItem[]; clearanceId: string; onComplete: () => void }) {
   const t = useT()
-  const [expandedItem, setExpandedItem] = React.useState<string | null>(null)
   const [localItems, setLocalItems] = React.useState(items)
   const [retrying, setRetrying] = React.useState(false)
 
@@ -477,11 +476,8 @@ function HsClassificationTab({ items, clearanceId, onComplete }: { items: Cleara
     flash(t('customs_clearance.hs.selected', 'HS code selected'), 'success')
   }
 
-  const doneCount = localItems.filter((item) => item.hsSearchStatus === 'done').length
   const failedCount = localItems.filter((item) => item.hsSearchStatus === 'failed').length
-  const runningCount = localItems.filter((item) => item.hsSearchStatus === 'running').length
   const total = localItems.length
-  const progressPct = total === 0 ? 0 : Math.round((doneCount / total) * 100)
   const allClassified =
     total > 0 &&
     localItems.every((item) => item.hsSearchStatus === 'done' && item.selectedHsCode)
@@ -506,188 +502,107 @@ function HsClassificationTab({ items, clearanceId, onComplete }: { items: Cleara
 
   const confidenceBadge = (confidence: string) => {
     const variant = confidence === 'high' ? 'default' : confidence === 'medium' ? 'secondary' : 'outline'
-    return <Badge variant={variant}>{confidence}</Badge>
-  }
-
-  const renderStatusIcon = (item: ClearanceItem) => {
-    if (item.selectedHsCode) {
-      return <CheckCircle className="size-5 shrink-0 text-green-600" />
-    }
-    if (item.hsSearchStatus === 'running') {
-      return <Spinner className="size-5 shrink-0 text-blue-600" />
-    }
-    if (item.hsSearchStatus === 'failed') {
-      return <AlertCircle className="size-5 shrink-0 text-red-600" />
-    }
-    if (item.hsSearchStatus === 'done') {
-      return <CheckCircle className="size-5 shrink-0 text-muted-foreground" />
-    }
-    return <Circle className="size-5 shrink-0 text-muted-foreground/30" />
+    return <Badge variant={variant} className="text-[10px] px-1.5 py-0">{confidence}</Badge>
   }
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border bg-muted/20 px-4 py-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex-1">
-            <p className="text-sm font-medium">
-              {t('customs_clearance.hs.progress', 'HS classification progress')}:{' '}
-              <span className="font-mono">
-                {doneCount}/{total}
-              </span>
-              {runningCount > 0 && (
-                <span className="ml-2 text-xs text-muted-foreground">
-                  · {runningCount} {t('customs_clearance.hs.running', 'running')}
-                </span>
-              )}
-              {failedCount > 0 && (
-                <span className="ml-2 text-xs text-red-600">
-                  · {failedCount} {t('customs_clearance.hs.failed', 'failed')}
-                </span>
-              )}
-            </p>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full bg-primary transition-all"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-          </div>
-          {failedCount > 0 && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleRetryFailed}
-              disabled={retrying}
-            >
-              {retrying ? <Spinner className="size-4" /> : <RefreshCw className="size-4" />}
-              {t('customs_clearance.hs.retry_failed', 'Retry failed')}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {localItems.map((item) => (
-        <div key={item.id} className="rounded-lg border">
-          <div
-            className="flex cursor-pointer items-center gap-3 px-4 py-3"
-            onClick={() => setExpandedItem(expandedItem === item.id ? null : item.id)}
+      {failedCount > 0 && (
+        <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900 dark:bg-red-950/30">
+          <p className="text-sm text-red-800 dark:text-red-300">
+            {failedCount} {t('customs_clearance.hs.items_failed', 'items failed classification')}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleRetryFailed}
+            disabled={retrying}
           >
-            {renderStatusIcon(item)}
-            <div className="flex-1">
-              <p className="font-medium">{item.description}</p>
-              {item.descriptionPl && (
-                <p className="text-xs text-muted-foreground">PL: {item.descriptionPl}</p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {item.quantity} {t('customs_clearance.hs.pcs', 'pcs')} · {item.totalValue} {item.currency} · {item.grossWeight} kg
-              </p>
-            </div>
-            {item.selectedHsCode && (
-              <Badge variant="default" className="font-mono">{item.selectedHsCode}</Badge>
-            )}
-            <ChevronDown className={cn('size-4 transition-transform', expandedItem === item.id && 'rotate-180')} />
-          </div>
-
-          {expandedItem === item.id && (
-            <div className="border-t px-4 py-3">
-              {item.hsSearchStatus === 'pending' && (
-                <p className="py-2 text-sm text-muted-foreground">
-                  {t('customs_clearance.hs.pending', 'Waiting to analyze...')}
-                </p>
-              )}
-
-              {item.hsSearchStatus === 'running' && (
-                <div className="flex items-center gap-2 py-4">
-                  <Spinner />
-                  <span className="text-sm text-muted-foreground">
-                    {t('customs_clearance.hs.searching', 'Searching ISZTAR4...')}
-                  </span>
-                </div>
-              )}
-
-              {item.hsSearchStatus === 'failed' && (
-                <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                  <p className="font-medium">
-                    {t('customs_clearance.hs.failed_label', 'Classification failed')}
-                  </p>
-                  {item.hsSearchError && (
-                    <p className="mt-1 text-xs text-red-700">{item.hsSearchError}</p>
-                  )}
-                  <p className="mt-2 text-xs text-red-700">
-                    {t('customs_clearance.hs.retry_hint', 'Use "Retry failed" above to try again.')}
-                  </p>
-                </div>
-              )}
-
-              {item.hsSearchStatus === 'done' && item.hsCodeSuggestions && (
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    {t('customs_clearance.hs.suggestions', 'Suggested HS Codes')}
-                  </p>
-                  {item.hsCodeSuggestions.map((suggestion) => (
-                    <div
-                      key={suggestion.code}
-                      className={cn(
-                        'flex cursor-pointer items-center gap-3 rounded border p-3 transition-colors hover:bg-muted/50',
-                        item.selectedHsCode === suggestion.code && 'border-primary bg-primary/5',
-                      )}
-                      onClick={() => handleSelect(item.id, suggestion)}
-                    >
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm font-medium">{suggestion.code}</span>
-                          {confidenceBadge(suggestion.confidence)}
-                          {suggestion.dutyRate && (
-                            <span className="text-xs text-muted-foreground">
-                              {t('customs_clearance.hs.duty', 'Duty')}: {suggestion.dutyRate}
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 text-sm">{suggestion.description}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">{suggestion.reasoning}</p>
-                      </div>
-                      {item.selectedHsCode === suggestion.code && (
-                        <CheckCircle className="size-5 shrink-0 text-primary" />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      ))}
-
-      <div className="border-t pt-4">
-        <div className="mb-4 rounded-lg border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b bg-muted/50">
-                <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.hs.item', 'Item')}</th>
-                <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.hs.hs_code', 'HS Code')}</th>
-                <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.hs.description', 'Description')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {localItems.map((item) => (
-                <tr key={item.id} className="border-b last:border-0">
-                  <td className="px-4 py-2">{item.description}</td>
-                  <td className="px-4 py-2 font-mono">{item.selectedHsCode || '—'}</td>
-                  <td className="px-4 py-2 text-muted-foreground">{item.selectedHsDescription || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex justify-end">
-          <Button type="button" disabled={!allClassified || completing} onClick={handleComplete}>
-            {completing && <Spinner />}
-            {t('customs_clearance.hs.complete', 'Complete Classification')}
+            {retrying ? <Spinner className="size-4" /> : <RefreshCw className="size-4" />}
+            {t('customs_clearance.hs.retry_failed', 'Retry failed')}
           </Button>
         </div>
+      )}
+
+      <div className="rounded-lg border">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b bg-muted/50">
+              <th className="w-1/3 px-4 py-2 text-left font-medium">{t('customs_clearance.hs.item', 'Item')}</th>
+              <th className="px-4 py-2 text-left font-medium">{t('customs_clearance.hs.hs_code', 'HS Code')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {localItems.map((item) => (
+              <tr key={item.id} className="border-b last:border-0 align-top">
+                <td className="px-4 py-3">
+                  <p className="font-medium">{item.description}</p>
+                  {item.descriptionPl && (
+                    <p className="text-xs text-muted-foreground">PL: {item.descriptionPl}</p>
+                  )}
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {item.quantity} {t('customs_clearance.hs.pcs', 'pcs')} · {item.totalValue} {item.currency} · {item.grossWeight} kg
+                  </p>
+                </td>
+                <td className="px-4 py-3">
+                  {item.hsSearchStatus === 'pending' && (
+                    <span className="text-xs text-muted-foreground">{t('customs_clearance.hs.pending', 'Waiting to analyze...')}</span>
+                  )}
+                  {item.hsSearchStatus === 'running' && (
+                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Spinner className="size-3" />
+                      {t('customs_clearance.hs.searching', 'Searching ISZTAR4...')}
+                    </span>
+                  )}
+                  {item.hsSearchStatus === 'failed' && (
+                    <div className="text-xs text-red-600">
+                      <span className="font-medium">{t('customs_clearance.hs.failed_label', 'Classification failed')}</span>
+                      {item.hsSearchError && <p className="mt-0.5">{item.hsSearchError}</p>}
+                    </div>
+                  )}
+                  {item.hsSearchStatus === 'done' && item.hsCodeSuggestions && (
+                    <div className="flex flex-col gap-1">
+                      {item.hsCodeSuggestions.map((suggestion) => (
+                        <div
+                          key={suggestion.code}
+                          className={cn(
+                            'flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 transition-colors hover:bg-muted/50',
+                            item.selectedHsCode === suggestion.code && 'bg-primary/10 ring-1 ring-primary/30',
+                          )}
+                          onClick={() => handleSelect(item.id, suggestion)}
+                          title={suggestion.reasoning}
+                        >
+                          {item.selectedHsCode === suggestion.code ? (
+                            <CheckCircle className="size-3.5 shrink-0 text-primary" />
+                          ) : (
+                            <Circle className="size-3.5 shrink-0 text-muted-foreground/30" />
+                          )}
+                          <span className="font-mono text-xs font-medium">{suggestion.code}</span>
+                          {confidenceBadge(suggestion.confidence)}
+                          <span className="truncate text-xs text-muted-foreground">{suggestion.description}</span>
+                          {suggestion.dutyRate && (
+                            <span className="ml-auto shrink-0 text-[10px] text-muted-foreground">{suggestion.dutyRate}</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {item.hsSearchStatus === 'done' && !item.hsCodeSuggestions?.length && !item.selectedHsCode && (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex justify-end">
+        <Button type="button" disabled={!allClassified || completing} onClick={handleComplete}>
+          {completing && <Spinner />}
+          {t('customs_clearance.hs.complete', 'Complete Classification')}
+        </Button>
       </div>
     </div>
   )
@@ -723,6 +638,7 @@ function mapStepStatus(stepStatus: string): TimelineStep['status'] {
 
 function WorkflowProgressPanel({ workflow }: { workflow: WorkflowData }) {
   const t = useT()
+  const [expanded, setExpanded] = React.useState(false)
 
   // Build a map of step statuses from the StepInstance records
   const stepStatusMap = new Map<string, { status: string; enteredAt: string | null; exitedAt: string | null }>()
@@ -752,25 +668,36 @@ function WorkflowProgressPanel({ workflow }: { workflow: WorkflowData }) {
   })
 
   return (
-    <div className="rounded-lg border bg-card p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold">
-          {t('customs_clearance.workflow.title', 'Workflow Progress')}
-        </h3>
+    <div className="rounded-lg border bg-card">
+      <div
+        className="flex cursor-pointer items-center justify-between px-4 py-3"
+        onClick={() => setExpanded(!expanded)}
+      >
+        <div className="flex items-center gap-2">
+          {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+          <h3 className="text-sm font-semibold">
+            {t('customs_clearance.workflow.title', 'Workflow Progress')}
+          </h3>
+        </div>
         <div className="flex items-center gap-2">
           <Badge variant={WORKFLOW_STATUS_VARIANT[workflow.workflowStatus] ?? 'outline'}>
             {workflow.workflowStatus}
           </Badge>
           <a
-            href={`/backend/workflows/instances/${workflow.workflowInstanceId}`}
+            href={`/backend/instances/${workflow.workflowInstanceId}`}
             className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            onClick={(e) => e.stopPropagation()}
           >
             {t('customs_clearance.workflow.view_full', 'View full workflow')}
             <ExternalLink className="size-3" />
           </a>
         </div>
       </div>
-      <MobileWorkflowTimeline steps={timelineSteps} />
+      {expanded && (
+        <div className="border-t px-4 py-4">
+          <MobileWorkflowTimeline steps={timelineSteps} />
+        </div>
+      )}
     </div>
   )
 }
@@ -780,10 +707,10 @@ function WorkflowProgressPanel({ workflow }: { workflow: WorkflowData }) {
 type TabId = 'documents' | 'parsed' | 'consistency' | 'classification'
 
 const TABS: { id: TabId; labelKey: string; defaultLabel: string }[] = [
-  { id: 'documents', labelKey: 'customs_clearance.tabs.documents', defaultLabel: 'Documents' },
-  { id: 'parsed', labelKey: 'customs_clearance.tabs.parsed', defaultLabel: 'Parsed Data' },
   { id: 'consistency', labelKey: 'customs_clearance.tabs.consistency', defaultLabel: 'Consistency Report' },
   { id: 'classification', labelKey: 'customs_clearance.tabs.classification', defaultLabel: 'HS Classification' },
+  { id: 'parsed', labelKey: 'customs_clearance.tabs.parsed', defaultLabel: 'Parsed Data' },
+  { id: 'documents', labelKey: 'customs_clearance.tabs.documents', defaultLabel: 'Documents' },
 ]
 
 // ─── Main Page ───────────────────────────────────────────────────────────────
@@ -849,7 +776,7 @@ function mapApiResponse(raw: Record<string, unknown>): ClearanceRequest {
 export default function ClearanceDetailPage({ params }: { params: { id: string } }) {
   const t = useT()
   const router = useRouter()
-  const [activeTab, setActiveTab] = React.useState<TabId>('documents')
+  const [activeTab, setActiveTab] = React.useState<TabId>('consistency')
   const [data, setData] = React.useState<ClearanceRequest | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
