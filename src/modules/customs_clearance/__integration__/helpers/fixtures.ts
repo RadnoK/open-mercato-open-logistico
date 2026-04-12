@@ -43,7 +43,7 @@ const ENTITY_ID = 'customs_clearance:clearance_request'
 
 /** Resolve the samples directory relative to project root. */
 const __fixtures_dirname = path.dirname(fileURLToPath(import.meta.url))
-const SAMPLES_DIR = path.resolve(__fixtures_dirname, '../../../../.ai/prd/samples/set-1')
+const SAMPLES_DIR = path.resolve(__fixtures_dirname, '../../../../../.ai/prd/samples/set-1')
 
 function readSamplePdf(fileName: string): Buffer {
   const filePath = path.join(SAMPLES_DIR, fileName)
@@ -139,19 +139,13 @@ export async function createClearanceWithDocs(
   token: string,
 ) {
   // Upload attachments first with a temporary record ID.
-  // We need OCR to finish BEFORE creating the clearance, because the
-  // clearance.created event triggers the workflow which immediately
-  // tries to read attachment content.
   const tempRecordId = crypto.randomUUID()
-
   const { blId, invId, plId } = await uploadSampleDocuments(request, token, tempRecordId)
 
-  // Wait for OCR to extract text content from the uploaded PDFs
-  await pollAttachmentOcrComplete(request, token, [blId, invId, plId])
-
-  // Now create the clearance with all attachment IDs already linked.
-  // The clearance.created event fires the workflow, which will find
-  // attachments with content ready to classify.
+  // Create clearance with all attachment IDs already linked.
+  // The clearance.created event fires the workflow, whose extractText
+  // step handles OCR from the stored PDF files on disk — no need to
+  // wait for async OCR to complete beforehand.
   const clearanceId = await createClearanceFixture(request, token, {
     title: `Integration test clearance ${Date.now()}`,
     billOfLadingAttachmentId: blId,

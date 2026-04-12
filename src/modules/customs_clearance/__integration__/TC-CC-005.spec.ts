@@ -10,22 +10,24 @@ import {
 } from './helpers/fixtures'
 
 test.describe('TC-CC-005: Complete Endpoint Edge Cases', () => {
-  test('rejects completion when no workflow is linked', async ({ request }) => {
+  test('rejects completion when workflow has no active user task', async ({ request }) => {
     let token: string | null = null
     let clearanceId: string | null = null
 
     try {
       token = await getAuthToken(request)
+      // Create without attachments — workflow fires but fails at extract/classify,
+      // so there's a workflow instance but no active user task
       clearanceId = await createClearanceFixture(request, token, {
-        title: `No workflow test ${Date.now()}`,
+        title: `No user task test ${Date.now()}`,
       })
 
-      // No workflow instance → 422
+      // Workflow exists but hasn't reached user task step → 422
       const response = await triggerComplete(request, token, clearanceId)
       expect(response.status()).toBe(422)
 
       const body = await readJsonSafe<{ error?: string }>(response)
-      expect(body?.error).toContain('No workflow instance')
+      expect(body?.error).toContain('No active user task')
     } finally {
       await cleanupAll(request, token, { clearanceIds: [clearanceId] })
     }
