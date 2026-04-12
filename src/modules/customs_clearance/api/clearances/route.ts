@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { makeCrudRoute } from '@open-mercato/shared/lib/crud/factory'
+import { E } from '#generated/entities.ids.generated'
 import { ClearanceRequest } from '../../data/entities'
 import {
   createClearanceRequestSchema,
@@ -30,6 +31,7 @@ export const { metadata, GET, POST, DELETE } = makeCrudRoute({
   events: { module: 'customs_clearance', entity: 'clearance', persistent: true },
   list: {
     schema: listClearanceRequestsSchema,
+    entityId: E.customs_clearance.clearance_request,
     fields: [
       'id', 'title', 'status',
       'organization_id', 'tenant_id',
