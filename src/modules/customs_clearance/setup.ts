@@ -2,6 +2,13 @@ import type { ModuleSetupConfig } from "@open-mercato/shared/modules/setup";
 
 const WORKFLOW_ID = "customs_clearance_processing";
 
+const RETRY_POLICY = {
+  maxAttempts: 5,
+  initialIntervalMs: 5000,
+  backoffCoefficient: 2,
+  maxIntervalMs: 30000,
+};
+
 /**
  * Daily ISZTAR4 reindex cron (OPE-103).
  *
@@ -136,6 +143,7 @@ const workflowDefinition = {
             functionName: "customsClearance.linkWorkflowInstance",
             args: { clearanceRequestId: "{{context.clearanceRequestId}}" },
           },
+          retryPolicy: RETRY_POLICY,
         },
         {
           activityId: "extract_text",
@@ -145,12 +153,7 @@ const workflowDefinition = {
             functionName: "customsClearance.extractText",
             args: { clearanceRequestId: "{{context.clearanceRequestId}}" },
           },
-          retryPolicy: {
-            maxAttempts: 2,
-            initialIntervalMs: 5000,
-            backoffCoefficient: 2,
-            maxIntervalMs: 30000,
-          },
+          retryPolicy: RETRY_POLICY,
         },
       ],
     },
@@ -170,12 +173,7 @@ const workflowDefinition = {
             functionName: "customsClearance.classifyDocuments",
             args: { clearanceRequestId: "{{context.clearanceRequestId}}" },
           },
-          retryPolicy: {
-            maxAttempts: 2,
-            initialIntervalMs: 5000,
-            backoffCoefficient: 2,
-            maxIntervalMs: 30000,
-          },
+          retryPolicy: RETRY_POLICY,
         },
       ],
     },
@@ -203,12 +201,7 @@ const workflowDefinition = {
             functionName: "customsClearance.parseDocuments",
             args: { clearanceRequestId: "{{context.clearanceRequestId}}" },
           },
-          retryPolicy: {
-            maxAttempts: 2,
-            initialIntervalMs: 5000,
-            backoffCoefficient: 2,
-            maxIntervalMs: 30000,
-          },
+          retryPolicy: RETRY_POLICY,
         },
       ],
     },
@@ -228,6 +221,7 @@ const workflowDefinition = {
             functionName: "customsClearance.checkConsistency",
             args: { clearanceRequestId: "{{context.clearanceRequestId}}" },
           },
+          retryPolicy: RETRY_POLICY,
         },
       ],
     },
@@ -247,12 +241,7 @@ const workflowDefinition = {
             functionName: "customsClearance.suggestHsCodes",
             args: { clearanceRequestId: "{{context.clearanceRequestId}}" },
           },
-          retryPolicy: {
-            maxAttempts: 2,
-            initialIntervalMs: 5000,
-            backoffCoefficient: 2,
-            maxIntervalMs: 30000,
-          },
+          retryPolicy: RETRY_POLICY,
         },
       ],
     },
@@ -272,6 +261,7 @@ const workflowDefinition = {
             functionName: "customsClearance.completeClearance",
             args: { clearanceRequestId: "{{context.clearanceRequestId}}" },
           },
+          retryPolicy: RETRY_POLICY,
         },
       ],
     },
@@ -316,10 +306,8 @@ export const setup: ModuleSetupConfig = {
     if (existing) {
       const existingTriggers = existing.definition?.triggers ?? [];
       const needsUpdate =
-        existing.definition.steps.length !== workflowDefinition.steps.length ||
-        existing.definition.transitions.length !==
-          workflowDefinition.transitions.length ||
-        existingTriggers.length !== workflowDefinition.triggers.length;
+        JSON.stringify(existing.definition) !==
+        JSON.stringify(workflowDefinition);
       if (needsUpdate) {
         existing.definition = workflowDefinition;
         await ctx.em.flush();
