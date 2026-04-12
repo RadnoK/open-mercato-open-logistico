@@ -16,7 +16,7 @@ type ClearanceRow = {
   id: string
   title: string
   status: ClearanceStatus
-  created_at: string
+  createdAt: string
 }
 
 type ListResponse = {
@@ -85,9 +85,9 @@ export default function ClearanceListPage() {
       },
     },
     {
-      accessorKey: 'created_at',
+      accessorKey: 'createdAt',
       header: t('customs_clearance.list.column.created', 'Created'),
-      cell: ({ row }) => new Date(row.original.created_at).toLocaleDateString(),
+      cell: ({ row }) => new Date(row.original.createdAt).toLocaleDateString(),
     },
   ], [t])
 
