@@ -796,7 +796,7 @@ function mapApiResponse(raw: Record<string, unknown>): ClearanceRequest {
     title: raw.title as string,
     status: raw.status as ClearanceStatus,
     created_at: raw.created_at as string,
-    consistencyReport: (raw.consistency_report as ConsistencyCheckResult[] | null) ?? null,
+    consistencyReport: Array.isArray(raw.consistency_report) ? raw.consistency_report as ConsistencyCheckResult[] : null,
     workflow: raw.workflow_instance_id
       ? {
           workflowInstanceId: raw.workflow_instance_id as string,
