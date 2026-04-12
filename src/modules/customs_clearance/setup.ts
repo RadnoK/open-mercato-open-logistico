@@ -134,6 +134,7 @@ const workflowDefinition = {
       toStepId: "extract_text",
       trigger: "auto",
       priority: 100,
+      continueOnActivityFailure: false,
       activities: [
         {
           activityId: "link_workflow",
@@ -164,6 +165,7 @@ const workflowDefinition = {
       toStepId: "classify_documents",
       trigger: "auto",
       priority: 100,
+      continueOnActivityFailure: false,
       activities: [
         {
           activityId: "classify_docs",
@@ -192,6 +194,7 @@ const workflowDefinition = {
       toStepId: "verify_consistency",
       trigger: "auto",
       priority: 100,
+      continueOnActivityFailure: false,
       activities: [
         {
           activityId: "parse_docs",
@@ -212,6 +215,7 @@ const workflowDefinition = {
       toStepId: "suggest_hs",
       trigger: "auto",
       priority: 100,
+      continueOnActivityFailure: false,
       activities: [
         {
           activityId: "run_consistency_check",
@@ -232,6 +236,7 @@ const workflowDefinition = {
       toStepId: "classify_hs",
       trigger: "auto",
       priority: 100,
+      continueOnActivityFailure: false,
       activities: [
         {
           activityId: "suggest_hs_codes",
@@ -252,6 +257,7 @@ const workflowDefinition = {
       toStepId: "end",
       trigger: "manual",
       priority: 100,
+      continueOnActivityFailure: false,
       activities: [
         {
           activityId: "complete_clearance",
