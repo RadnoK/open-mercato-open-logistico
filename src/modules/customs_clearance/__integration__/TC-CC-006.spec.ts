@@ -22,7 +22,7 @@ test.describe('TC-CC-006: Parse Status Guard', () => {
       attachmentIds = [result.blId, result.invId, result.plId]
 
       // Wait for VERIFIED
-      await pollClearanceStatus(request, token, clearanceId, ['verified'], 120_000)
+      await pollClearanceStatus(request, token, clearanceId, ['verified'], 60_000)
 
       // POST /parse on VERIFIED → 422
       const verifiedParse = await triggerParse(request, token, clearanceId)

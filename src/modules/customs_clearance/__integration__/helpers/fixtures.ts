@@ -93,7 +93,7 @@ export async function pollAttachmentOcrComplete(
   request: APIRequestContext,
   token: string,
   attachmentIds: string[],
-  timeoutMs = 90_000,
+  timeoutMs = 60_000,
 ): Promise<void> {
   const start = Date.now()
   while (Date.now() - start < timeoutMs) {

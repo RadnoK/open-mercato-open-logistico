@@ -25,7 +25,7 @@ test.describe('TC-CC-003: Re-parse After Workflow Completion', () => {
       const initial = await pollClearanceStatus(
         request, token, clearanceId,
         ['parsed', 'verified'],
-        120_000,
+        60_000,
       )
 
       const initialItemCount = initial.items.length
@@ -47,7 +47,7 @@ test.describe('TC-CC-003: Re-parse After Workflow Completion', () => {
         const reparsed = await pollClearanceStatus(
           request, token, clearanceId,
           ['parsed', 'verified'],
-          120_000,
+          60_000,
         )
 
         expect(reparsed.documents.length).toBeGreaterThan(0)

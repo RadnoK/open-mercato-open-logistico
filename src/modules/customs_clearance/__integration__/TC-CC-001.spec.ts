@@ -24,7 +24,7 @@ test.describe('TC-CC-001: Full Workflow Happy Path', () => {
       const verified = await pollClearanceStatus(
         request, token, clearanceId,
         ['verified'],
-        120_000, // classify + parse + consistency LLM calls
+        60_000,
       )
 
       expect(verified.status).toBe('verified')

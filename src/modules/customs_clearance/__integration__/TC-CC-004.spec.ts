@@ -25,7 +25,7 @@ test.describe('TC-CC-004: HS Code Selection', () => {
       const verified = await pollClearanceStatus(
         request, token, clearanceId,
         ['verified'],
-        120_000,
+        60_000,
       )
 
       expect(verified.items.length).toBeGreaterThan(0)

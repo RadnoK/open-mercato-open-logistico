@@ -45,7 +45,7 @@ test.describe('TC-CC-005: Complete Endpoint Edge Cases', () => {
       attachmentIds = [result.blId, result.invId, result.plId]
 
       // Wait for VERIFIED
-      await pollClearanceStatus(request, token, clearanceId, ['verified'], 120_000)
+      await pollClearanceStatus(request, token, clearanceId, ['verified'], 60_000)
 
       // First completion → 200
       const firstComplete = await triggerComplete(request, token, clearanceId)
