@@ -91,6 +91,33 @@ infra/
 
 Production is deployed to **Google Cloud Run** (`europe-west1`) via GitHub Actions on every push to `main`. Infrastructure is managed with **OpenTofu** (see `infra/`).
 
+## Hackathon Feedback
+
+### Overall Experience
+
+Building Open Logistico during the hackathon was a great experience. The Open Mercato framework provided solid scaffolding that let us focus on the domain problem (customs clearance automation) rather than boilerplate. Having entity discovery, DI, API route conventions, and the backend UI toolkit out of the box meant we could go from zero to a working product with document parsing, LLM extraction, and HS code lookup in a very short time.
+
+### What Worked Well
+
+- **Module system** — the convention-based module structure made it easy to keep code organized and iterate fast. Adding new entities, API routes, and backend pages felt natural.
+- **MikroORM + migration tooling** — `yarn mercato db generate` saved a lot of time. Schema changes were painless.
+- **Backend UI primitives** — `DataTable`, `CrudForm`, and the form components let us build a usable admin interface without fighting CSS.
+- **Extension system (UMES)** — being able to enrich and intercept other modules' behavior without forking was powerful.
+
+### What Could Be Improved
+
+- **Documentation gaps** — some framework features required reading source code in `node_modules` to understand edge cases. More examples in the guides would help.
+- **Error messages** — when something was misconfigured (e.g., a missing export in a module file), the errors were sometimes cryptic. Better DX error messages would speed up debugging.
+- **AI agent skills** — the `.ai/` skill system is a clever idea for onboarding AI assistants to the framework. It would be even better with more coverage of advanced patterns.
+
+### Team Takeaways
+
+It was awesome to meet smart devs at the hackathon. The collaborative energy was great, and we learned a lot from seeing how other teams approached their problems on the same framework. Would love to join again next time — maybe bringing along devs from our own company to get even more out of it.
+
+### Final Verdict
+
+Open Mercato is a promising framework for building business applications fast. The hackathon proved it can handle a real-world use case (customs clearance with AI-powered document processing) end to end. Looking forward to seeing where the framework goes next.
+
 ## License
 
 [MIT](LICENSE)
