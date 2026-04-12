@@ -84,6 +84,13 @@ const workflowDefinition = {
       description: "Cross-validate extracted data across all three documents",
     },
     {
+      stepId: "suggest_hs",
+      stepName: "Suggest HS Codes",
+      stepType: "AUTOMATED",
+      description:
+        "Run AI-powered HS code suggestions for all parsed line items",
+    },
+    {
       stepId: "classify_hs",
       stepName: "Classify HS Codes",
       stepType: "USER_TASK",
@@ -206,10 +213,10 @@ const workflowDefinition = {
       ],
     },
     {
-      transitionId: "verify_to_classify",
+      transitionId: "verify_to_suggest",
       transitionName: "Consistency Check Complete",
       fromStepId: "verify_consistency",
-      toStepId: "classify_hs",
+      toStepId: "suggest_hs",
       trigger: "auto",
       priority: 100,
       activities: [
@@ -220,6 +227,32 @@ const workflowDefinition = {
           config: {
             functionName: "customsClearance.checkConsistency",
             args: { clearanceRequestId: "{{context.clearanceRequestId}}" },
+          },
+        },
+      ],
+    },
+    {
+      transitionId: "suggest_to_classify",
+      transitionName: "HS Suggestions Complete",
+      fromStepId: "suggest_hs",
+      toStepId: "classify_hs",
+      trigger: "auto",
+      priority: 100,
+      activities: [
+        {
+          activityId: "suggest_hs_codes",
+          activityName: "Suggest HS Codes for Items",
+          activityType: "EXECUTE_FUNCTION",
+          async: true,
+          config: {
+            functionName: "customsClearance.suggestHsCodes",
+            args: { clearanceRequestId: "{{context.clearanceRequestId}}" },
+          },
+          retryPolicy: {
+            maxAttempts: 2,
+            initialIntervalMs: 5000,
+            backoffCoefficient: 2,
+            maxIntervalMs: 30000,
           },
         },
       ],
@@ -299,7 +332,7 @@ export const setup: ModuleSetupConfig = {
       workflowId: WORKFLOW_ID,
       workflowName: "Customs Clearance Document Processing",
       description:
-        "4-step clearance pipeline: Upload → Parse Documents → Verify Consistency → Classify HS Codes",
+        "5-step clearance pipeline: Upload → Parse Documents → Verify Consistency → Suggest HS Codes → Classify HS Codes",
       version: 1,
       enabled: true,
       metadata: {

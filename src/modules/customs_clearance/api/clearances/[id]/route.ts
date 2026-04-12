@@ -4,6 +4,7 @@ import { createRequestContainer } from '@open-mercato/shared/lib/di/container'
 import type { EntityManager } from '@mikro-orm/postgresql'
 import type { OpenApiMethodDoc, OpenApiRouteDoc } from '@open-mercato/shared/lib/openapi'
 import { ClearanceRequest, ClearanceDocument, ClearanceItem } from '../../../data/entities'
+import { WorkflowInstance, StepInstance, UserTask } from '@open-mercato/core/modules/workflows/data/entities'
 import { clearanceRequestDetailSchema } from '../../../data/validators'
 import { customsClearanceTag } from '../../openapi'
 
@@ -36,15 +37,56 @@ export async function GET(req: Request, ctx: { params: { id: string } }) {
     })
   }
 
-  const documents = await em.find(ClearanceDocument, {
-    clearanceRequestId: clearance.id,
-    deletedAt: null,
-  })
+  const [documents, items] = await Promise.all([
+    em.find(ClearanceDocument, { clearanceRequestId: clearance.id, deletedAt: null }),
+    em.find(ClearanceItem, { clearanceRequestId: clearance.id, deletedAt: null }),
+  ])
 
-  const items = await em.find(ClearanceItem, {
-    clearanceRequestId: clearance.id,
-    deletedAt: null,
-  })
+  // Fetch workflow state when a workflow instance is linked
+  let workflowData: {
+    workflow_instance_id: string
+    workflow_status: string
+    workflow_current_step_id: string
+    workflow_steps: Array<{
+      step_id: string
+      step_name: string
+      step_type: string
+      status: string
+      entered_at: string | null
+      exited_at: string | null
+    }>
+    workflow_user_task: { id: string; task_name: string; status: string } | null
+  } | null = null
+
+  if (clearance.workflowInstanceId) {
+    const [instance, stepInstances, userTask] = await Promise.all([
+      em.findOne(WorkflowInstance, { id: clearance.workflowInstanceId }),
+      em.find(StepInstance, { workflowInstanceId: clearance.workflowInstanceId }, { orderBy: { enteredAt: 'asc' } }),
+      em.findOne(UserTask, {
+        workflowInstanceId: clearance.workflowInstanceId,
+        status: { $in: ['PENDING', 'IN_PROGRESS'] },
+      }),
+    ])
+
+    if (instance) {
+      workflowData = {
+        workflow_instance_id: instance.id,
+        workflow_status: instance.status,
+        workflow_current_step_id: instance.currentStepId,
+        workflow_steps: stepInstances.map((s) => ({
+          step_id: s.stepId,
+          step_name: s.stepName,
+          step_type: s.stepType,
+          status: s.status,
+          entered_at: s.enteredAt?.toISOString() ?? null,
+          exited_at: s.exitedAt?.toISOString() ?? null,
+        })),
+        workflow_user_task: userTask
+          ? { id: userTask.id, task_name: userTask.taskName, status: userTask.status }
+          : null,
+      }
+    }
+  }
 
   return new Response(
     JSON.stringify({
@@ -61,6 +103,7 @@ export async function GET(req: Request, ctx: { params: { id: string } }) {
       created_at: clearance.createdAt,
       updated_at: clearance.updatedAt,
       completed_at: clearance.completedAt ?? null,
+      ...workflowData,
       documents: documents.map((d) => ({
         id: d.id,
         document_type: d.document_type,

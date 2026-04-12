@@ -11,6 +11,7 @@ import { checkConsistency } from './lib/consistency-checker'
 import { emitCustomsClearanceEvent } from './events'
 import { IsztarClient, type IsztarCache } from './lib/isztar-client'
 import { embedBatch } from './lib/embedding-provider'
+import { suggestHsCodes, type HsCodeSuggestion } from './lib/hs-code-search'
 
 interface AttachmentRow {
   id: string
@@ -278,6 +279,92 @@ export function register(container: AppContainer) {
       clearance.consistencyReport = report
       clearance.status = ClearanceStatus.VERIFIED
       await em.flush()
+    },
+  })
+
+  container.register('workflowFunction:customsClearance.suggestHsCodes', {
+    resolve: () => async (args: { clearanceRequestId: string }) => {
+      const em = (container.resolve('em') as EntityManager).fork()
+      const client = container.resolve('isztarClient') as IsztarClient
+      const embedder = container.resolve('hsCodeEmbedder') as { embedBatch: (texts: string[]) => Promise<number[][]> }
+      const clearance = await em.findOneOrFail(ClearanceRequest, { id: args.clearanceRequestId })
+
+      const items = await em.find(ClearanceItem, {
+        clearanceRequestId: clearance.id,
+        hsSearchStatus: { $in: ['pending', 'failed'] },
+        deletedAt: null,
+      })
+      if (items.length === 0) return
+
+      const audience = {
+        organizationId: clearance.organizationId,
+        tenantId: clearance.tenantId,
+      }
+
+      await emitCustomsClearanceEvent('customs_clearance.clearance.hs_suggest_started', {
+        clearanceId: clearance.id,
+        total: items.length,
+        ...audience,
+      })
+
+      let doneCount = 0
+      let failedCount = 0
+      const CHUNK_SIZE = 5
+
+      for (let i = 0; i < items.length; i += CHUNK_SIZE) {
+        const chunk = items.slice(i, i + CHUNK_SIZE)
+        await Promise.all(
+          chunk.map(async (item) => {
+            item.hsSearchStatus = 'running'
+            item.updatedAt = new Date()
+            await em.flush()
+
+            try {
+              const suggestions: HsCodeSuggestion[] = await suggestHsCodes(
+                item.description ?? '',
+                item.descriptionPl ?? undefined,
+                { em, client, embedder },
+              )
+              item.hsCodeSuggestions = suggestions
+              item.hsSearchStatus = 'done'
+              item.hsSearchError = null
+              item.updatedAt = new Date()
+              doneCount++
+              await em.flush()
+
+              await emitCustomsClearanceEvent('customs_clearance.clearance.hs_suggest_item_done', {
+                clearanceId: clearance.id,
+                itemId: item.id,
+                status: 'done',
+                hsCodeSuggestions: suggestions,
+                ...audience,
+              })
+            } catch (err) {
+              const message = err instanceof Error ? err.message : String(err)
+              item.hsSearchStatus = 'failed'
+              item.hsSearchError = message
+              item.updatedAt = new Date()
+              failedCount++
+              await em.flush()
+
+              await emitCustomsClearanceEvent('customs_clearance.clearance.hs_suggest_item_done', {
+                clearanceId: clearance.id,
+                itemId: item.id,
+                status: 'failed',
+                error: message,
+                ...audience,
+              })
+            }
+          }),
+        )
+      }
+
+      await emitCustomsClearanceEvent('customs_clearance.clearance.hs_suggest_completed', {
+        clearanceId: clearance.id,
+        doneCount,
+        failedCount,
+        ...audience,
+      })
     },
   })
 
