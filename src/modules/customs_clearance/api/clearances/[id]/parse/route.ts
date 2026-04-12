@@ -9,6 +9,8 @@ import {
   ClearanceItem,
   ClearanceStatus,
 } from '../../../../data/entities'
+import { WorkflowInstance } from '@open-mercato/core/modules/workflows/data/entities'
+import { startWorkflow, executeWorkflow, completeWorkflow } from '@open-mercato/core/modules/workflows/lib/workflow-executor'
 import { ClassificationError } from '../../../../lib/document-classifier'
 import { customsClearanceTag } from '../../../openapi'
 
@@ -55,9 +57,50 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
   // Reset to DRAFT so the classify activity proceeds
   clearance.status = ClearanceStatus.DRAFT
   clearance.consistencyReport = null
+
+  // Route through the workflow engine when a workflow instance exists
+  if (clearance.workflowInstanceId) {
+    // Cancel the existing (failed/stuck) workflow instance
+    const existingInstance = await em.findOne(WorkflowInstance, { id: clearance.workflowInstanceId })
+    if (existingInstance && existingInstance.status !== 'COMPLETED' && existingInstance.status !== 'CANCELLED') {
+      await completeWorkflow(em, container, existingInstance.id, 'CANCELLED')
+    }
+
+    clearance.workflowInstanceId = null
+    await em.flush()
+
+    // Start a fresh workflow — the event trigger maps clearanceRequestId into context
+    const instance = await startWorkflow(em, {
+      workflowId: 'customs_clearance_processing',
+      initialContext: { clearanceRequestId: clearance.id },
+      metadata: { entityType: 'ClearanceRequest', entityId: clearance.id },
+      tenantId: clearance.tenantId,
+      organizationId: clearance.organizationId,
+    })
+
+    // Link the new workflow instance
+    clearance.workflowInstanceId = instance.id
+    await em.flush()
+
+    // Kick off execution (non-blocking for async activities)
+    await executeWorkflow(em, container, instance.id)
+    await em.refresh(clearance)
+
+    return new Response(
+      JSON.stringify({ id: clearance.id, status: clearance.status }),
+      { status: 202, headers: { 'content-type': 'application/json' } },
+    )
+  }
+
+  // Fallback: no workflow instance (legacy clearances) — direct invocation
   await em.flush()
 
   try {
+    const extractText = container.resolve<(args: { clearanceRequestId: string }) => Promise<void>>(
+      'workflowFunction:customsClearance.extractText',
+    )
+    await extractText({ clearanceRequestId: clearance.id })
+
     const classifyDocuments = container.resolve<(args: { clearanceRequestId: string }) => Promise<void>>(
       'workflowFunction:customsClearance.classifyDocuments',
     )

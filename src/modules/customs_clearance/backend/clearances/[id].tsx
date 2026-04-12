@@ -10,8 +10,9 @@ import { apiCall } from '@open-mercato/ui/backend/utils/apiCall'
 import { useT } from '@open-mercato/shared/lib/i18n/context'
 import { useRouter } from 'next/navigation'
 import { cn } from '@open-mercato/shared/lib/utils'
-import { FileText, CheckCircle, XCircle, AlertTriangle, ChevronDown, Trash2, RefreshCw, AlertCircle, Circle } from 'lucide-react'
+import { FileText, CheckCircle, XCircle, AlertTriangle, ChevronDown, Trash2, RefreshCw, AlertCircle, Circle, ExternalLink } from 'lucide-react'
 import { useAppEvent } from '@open-mercato/ui/backend/injection/useAppEvent'
+import { MobileWorkflowTimeline, type TimelineStep } from '@open-mercato/core/modules/workflows/components/mobile/MobileWorkflowTimeline'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -64,6 +65,29 @@ type ClearanceItem = {
   hsSearchError: string | null
 }
 
+type WorkflowStep = {
+  stepId: string
+  stepName: string
+  stepType: string
+  status: string
+  enteredAt: string | null
+  exitedAt: string | null
+}
+
+type WorkflowUserTask = {
+  id: string
+  taskName: string
+  status: string
+}
+
+type WorkflowData = {
+  workflowInstanceId: string
+  workflowStatus: string
+  workflowCurrentStepId: string
+  workflowSteps: WorkflowStep[]
+  workflowUserTask: WorkflowUserTask | null
+}
+
 type ClearanceRequest = {
   id: string
   title: string
@@ -72,6 +96,7 @@ type ClearanceRequest = {
   documents: ClearanceDocument[]
   items: ClearanceItem[]
   created_at: string
+  workflow: WorkflowData | null
 }
 
 // ─── Status Badge ────────────────────────────────────────────────────────────
@@ -668,6 +693,88 @@ function HsClassificationTab({ items, clearanceId, onComplete }: { items: Cleara
   )
 }
 
+// ─── Workflow Progress ──────────────────────────────────────────────────────
+
+const WORKFLOW_STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+  RUNNING: 'secondary',
+  COMPLETED: 'default',
+  FAILED: 'destructive',
+  CANCELLED: 'outline',
+  PAUSED: 'outline',
+  WAITING_FOR_ACTIVITIES: 'secondary',
+  COMPENSATING: 'destructive',
+}
+
+/** All steps defined in the workflow definition (setup.ts), in execution order. */
+const WORKFLOW_STEP_ORDER = [
+  'start', 'extract_text', 'classify_documents', 'parse_documents',
+  'verify_consistency', 'suggest_hs', 'classify_hs', 'end',
+]
+
+function mapStepStatus(stepStatus: string): TimelineStep['status'] {
+  switch (stepStatus) {
+    case 'COMPLETED': return 'completed'
+    case 'ACTIVE': return 'active'
+    case 'FAILED': return 'failed'
+    case 'SKIPPED': return 'skipped'
+    default: return 'pending'
+  }
+}
+
+function WorkflowProgressPanel({ workflow }: { workflow: WorkflowData }) {
+  const t = useT()
+
+  // Build a map of step statuses from the StepInstance records
+  const stepStatusMap = new Map<string, { status: string; enteredAt: string | null; exitedAt: string | null }>()
+  for (const s of workflow.workflowSteps) {
+    stepStatusMap.set(s.stepId, { status: s.status, enteredAt: s.enteredAt, exitedAt: s.exitedAt })
+  }
+
+  const timelineSteps: TimelineStep[] = WORKFLOW_STEP_ORDER.map((stepId) => {
+    const instance = stepStatusMap.get(stepId)
+    let duration: string | null = null
+    if (instance?.enteredAt && instance.exitedAt) {
+      const ms = new Date(instance.exitedAt).getTime() - new Date(instance.enteredAt).getTime()
+      duration = ms < 1000 ? `${ms}ms` : ms < 60000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms / 60000)}m`
+    }
+
+    return {
+      id: stepId,
+      label: instance
+        ? workflow.workflowSteps.find((s) => s.stepId === stepId)?.stepName ?? stepId
+        : stepId.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+      type: instance
+        ? workflow.workflowSteps.find((s) => s.stepId === stepId)?.stepType ?? 'AUTOMATED'
+        : 'AUTOMATED',
+      status: instance ? mapStepStatus(instance.status) : 'pending',
+      duration,
+    }
+  })
+
+  return (
+    <div className="rounded-lg border bg-card p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-sm font-semibold">
+          {t('customs_clearance.workflow.title', 'Workflow Progress')}
+        </h3>
+        <div className="flex items-center gap-2">
+          <Badge variant={WORKFLOW_STATUS_VARIANT[workflow.workflowStatus] ?? 'outline'}>
+            {workflow.workflowStatus}
+          </Badge>
+          <a
+            href={`/backend/workflows/instances/${workflow.workflowInstanceId}`}
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            {t('customs_clearance.workflow.view_full', 'View full workflow')}
+            <ExternalLink className="size-3" />
+          </a>
+        </div>
+      </div>
+      <MobileWorkflowTimeline steps={timelineSteps} />
+    </div>
+  )
+}
+
 // ─── Tabs ────────────────────────────────────────────────────────────────────
 
 type TabId = 'documents' | 'parsed' | 'consistency' | 'classification'
@@ -683,12 +790,35 @@ const TABS: { id: TabId; labelKey: string; defaultLabel: string }[] = [
 
 /** Map snake_case API response to camelCase frontend types */
 function mapApiResponse(raw: Record<string, unknown>): ClearanceRequest {
+  const workflowSteps = raw.workflow_steps as Record<string, unknown>[] | undefined
   return {
     id: raw.id as string,
     title: raw.title as string,
     status: raw.status as ClearanceStatus,
     created_at: raw.created_at as string,
     consistencyReport: (raw.consistency_report as ConsistencyCheckResult[] | null) ?? null,
+    workflow: raw.workflow_instance_id
+      ? {
+          workflowInstanceId: raw.workflow_instance_id as string,
+          workflowStatus: raw.workflow_status as string,
+          workflowCurrentStepId: raw.workflow_current_step_id as string,
+          workflowSteps: (workflowSteps ?? []).map((s) => ({
+            stepId: s.step_id as string,
+            stepName: s.step_name as string,
+            stepType: s.step_type as string,
+            status: s.status as string,
+            enteredAt: (s.entered_at as string) ?? null,
+            exitedAt: (s.exited_at as string) ?? null,
+          })),
+          workflowUserTask: raw.workflow_user_task
+            ? {
+                id: (raw.workflow_user_task as Record<string, unknown>).id as string,
+                taskName: (raw.workflow_user_task as Record<string, unknown>).task_name as string,
+                status: (raw.workflow_user_task as Record<string, unknown>).status as string,
+              }
+            : null,
+        }
+      : null,
     documents: ((raw.documents as Record<string, unknown>[]) ?? []).map((d) => ({
       id: d.id as string,
       documentType: d.document_type as ClearanceDocument['documentType'],
@@ -836,6 +966,8 @@ export default function ClearanceDetailPage({ params }: { params: { id: string }
       />
       <PageBody>
         <div className="space-y-6">
+          {data.workflow && <WorkflowProgressPanel workflow={data.workflow} />}
+
           <div className="flex gap-1 border-b">
             {TABS.map((tab) => (
               <Button
