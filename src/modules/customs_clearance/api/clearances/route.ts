@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { makeCrudRoute } from '@open-mercato/shared/lib/crud/factory'
-import { E } from '#generated/entities.ids.generated'
+import { E } from '@/.mercato/generated/entities.ids.generated'
 import { ClearanceRequest } from '../../data/entities'
 import {
   createClearanceRequestSchema,
