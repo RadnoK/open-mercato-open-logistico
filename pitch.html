@@ -149,6 +149,77 @@
   </p>
 </div>
 
+<!-- Slide 3b: Steps 1-2 Detail -->
+<div class="slide" id="s3b">
+  <h2>Steps 1–2: Extract &amp; Classify</h2>
+  <div class="two-col">
+    <div>
+      <h3 class="highlight">Extract Text</h3>
+      <ul>
+        <li>3 uploaded documents: Bill of Lading, Commercial Invoice, Packing List</li>
+        <li>OCR via OpenRouter AI models (PDF/image → text)</li>
+        <li>Extracted text stored on each attachment</li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="highlight">Classify Documents</h3>
+      <ul>
+        <li>LLM classifies each attachment by document type</li>
+        <li>Structured output with confidence scoring</li>
+        <li>Validates: no missing types, no duplicates, rejects low confidence</li>
+        <li>Creates <code>ClearanceDocument</code> records</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 3c: Steps 3-4 Detail -->
+<div class="slide" id="s3c">
+  <h2>Steps 3–4: Parse &amp; Verify</h2>
+  <div class="two-col">
+    <div>
+      <h3 class="highlight">Parse Documents</h3>
+      <ul>
+        <li>LLM extracts structured data per document type (Zod schemas)</li>
+        <li>Line items with descriptions, quantities, weights, identifiers</li>
+        <li>Creates <code>ClearanceItem</code> records from invoice lines</li>
+        <li>Retries up to 3x on parse failures</li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="highlight">Verify Consistency</h3>
+      <ul>
+        <li>Cross-validates data across all 3 documents</li>
+        <li>Numeric comparisons (weights, quantities) with tolerance</li>
+        <li>Fuzzy string matching (Dice coefficient, 0.7 threshold)</li>
+        <li>Generates match / warning / mismatch report</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 3d: Step 5 Detail -->
+<div class="slide" id="s3d">
+  <h2>Step 5: Suggest HS Codes</h2>
+  <p>4-stage pipeline per item:</p>
+  <div class="flow-diagram" style="margin-top: 20px;">
+    <div class="flow-step ai">1. Vector Search</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step ai">2. LLM Tree Walk</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step ai">3. LLM Reranker</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step" style="border-color: #a78bfa; background: #2e1065;">4. ISZTAR4 Measures</div>
+  </div>
+  <ul style="margin-top: 20px;">
+    <li><strong>Vector search</strong> — pgvector cosine similarity on HS code index (top 20 candidates)</li>
+    <li><strong>LLM tree walk</strong> — fallback: LLM picks chapter, walks ISZTAR4 nomenclature tree</li>
+    <li><strong>LLM reranker</strong> — narrows to top 5 with confidence + reasoning</li>
+    <li><strong>Enrich</strong> — fetches tariff measures &amp; duty rates from ISZTAR4 API</li>
+  </ul>
+  <p style="margin-top: 20px; color: #94a3b8;">Then: user reviews suggestions, selects HS codes, and approves.</p>
+</div>
+
 <!-- Slide 4: Demo -->
 <div class="slide center" id="s4">
   <h2>Live Demo</h2>
