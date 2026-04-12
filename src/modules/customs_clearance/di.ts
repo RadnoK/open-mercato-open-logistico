@@ -275,7 +275,7 @@ export function register(container: AppContainer) {
         throw new Error('Cannot run consistency check: not all documents have been parsed')
       }
 
-      const report = checkConsistency(blData, invData, plData)
+      const report = await checkConsistency(blData, invData, plData)
       clearance.consistencyReport = report
       clearance.status = ClearanceStatus.VERIFIED
       await em.flush()
