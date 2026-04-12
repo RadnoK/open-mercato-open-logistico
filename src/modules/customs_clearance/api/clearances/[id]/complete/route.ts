@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { getAuthFromCookies } from '@open-mercato/shared/lib/auth/server'
+import { getAuthFromRequest } from '@open-mercato/shared/lib/auth/server'
 import { createRequestContainer } from '@open-mercato/shared/lib/di/container'
 import type { EntityManager } from '@mikro-orm/postgresql'
 import type { OpenApiMethodDoc, OpenApiRouteDoc } from '@open-mercato/shared/lib/openapi'
@@ -12,8 +12,8 @@ export const metadata = {
   POST: { requireAuth: true, requireFeatures: ['customs_clearance.manage'] },
 }
 
-export async function POST(_req: Request, ctx: { params: { id: string } }) {
-  const auth = await getAuthFromCookies()
+export async function POST(req: Request, ctx: { params: { id: string } }) {
+  const auth = await getAuthFromRequest(req)
   if (!auth?.orgId) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
