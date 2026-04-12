@@ -3,4 +3,4 @@ export const metadata = {
   requireAuth: true,
   requireFeatures: ['customs_clearance.view'],
   navHidden: true,
-}
+} as any
