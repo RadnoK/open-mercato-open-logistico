@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customs Clearance Module — Hackathon Pitch</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; overflow: hidden; }
+
+  .slide {
+    display: none;
+    width: 100vw;
+    height: 100vh;
+    padding: 60px 80px;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .slide.active { display: flex; }
+
+  h1 { font-size: 3.2rem; font-weight: 700; margin-bottom: 20px; color: #f8fafc; }
+  h2 { font-size: 2.4rem; font-weight: 600; margin-bottom: 30px; color: #38bdf8; }
+  h3 { font-size: 1.6rem; font-weight: 600; margin-bottom: 16px; color: #94a3b8; }
+
+  p { font-size: 1.5rem; line-height: 1.6; color: #cbd5e1; margin-bottom: 16px; }
+  .subtitle { font-size: 1.8rem; color: #94a3b8; }
+  .highlight { color: #38bdf8; }
+  .bad { color: #f87171; }
+  .good { color: #4ade80; }
+  .warn { color: #fbbf24; }
+
+  ul { list-style: none; padding: 0; }
+  ul li { font-size: 1.35rem; line-height: 1.7; padding: 6px 0; padding-left: 30px; position: relative; color: #cbd5e1; }
+  ul li::before { content: '→'; position: absolute; left: 0; color: #38bdf8; }
+  ul.bad-list li::before { content: '✗'; color: #f87171; }
+  ul.good-list li::before { content: '✓'; color: #4ade80; }
+  ul.warn-list li::before { content: '!'; color: #fbbf24; font-weight: bold; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; }
+
+  .flow-diagram {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 30px 0;
+  }
+  .flow-step {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 16px 24px;
+    font-size: 1.1rem;
+    color: #e2e8f0;
+  }
+  .flow-step.ai { border-color: #38bdf8; background: #0c4a6e; }
+  .flow-step.user { border-color: #4ade80; background: #14532d; }
+  .flow-arrow { font-size: 1.5rem; color: #475569; }
+
+  .slide-number {
+    position: fixed;
+    bottom: 20px;
+    right: 40px;
+    font-size: 1rem;
+    color: #475569;
+  }
+
+  .center { text-align: center; align-items: center; }
+
+  .quote {
+    font-size: 1.8rem;
+    font-style: italic;
+    color: #94a3b8;
+    border-left: 4px solid #38bdf8;
+    padding-left: 24px;
+    margin: 20px 0;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-right: 8px;
+  }
+  .tag.ai { background: #0c4a6e; color: #38bdf8; }
+  .tag.wf { background: #312e81; color: #a5b4fc; }
+
+  kbd {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 2px 10px;
+    font-size: 0.9em;
+    color: #94a3b8;
+  }
+
+  .nav-hint {
+    position: fixed;
+    bottom: 20px;
+    left: 40px;
+    font-size: 0.9rem;
+    color: #334155;
+  }
+</style>
+</head>
+<body>
+
+<!-- Slide 1: Title -->
+<div class="slide center" id="s1">
+  <h1>AI-Powered Customs Clearance</h1>
+  <p class="subtitle">Built on Open Mercato in 1 day</p>
+  <p style="margin-top: 40px; font-size: 1.2rem; color: #64748b;">Hackathon 2026</p>
+</div>
+
+<!-- Slide 2: The Problem -->
+<div class="slide" id="s2">
+  <h2>The Problem</h2>
+  <p>Customs clearance is <span class="highlight">manual, slow, and error-prone</span>.</p>
+  <ul>
+    <li>Documents arrive in various formats</li>
+    <li>Each needs to be parsed, classified, and assigned HS codes</li>
+    <li>Requires domain expertise and is tedious to do by hand</li>
+    <li>Multiple approval steps before clearance is granted</li>
+  </ul>
+</div>
+
+<!-- Slide 3: Our Approach -->
+<div class="slide" id="s3">
+  <h2>Our Approach</h2>
+  <p>An <span class="highlight">AI-driven workflow</span> on Open Mercato:</p>
+  <div class="flow-diagram">
+    <div class="flow-step user">Create Request</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step ai">AI: Extract Text</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step ai">AI: Parse Documents</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step ai">AI: Classify</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step ai">AI: Suggest HS Codes</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step user">Review & Approve</div>
+  </div>
+  <p style="margin-top: 20px;">
+    <span class="tag ai">AI</span> handles the heavy lifting &nbsp;
+    <span class="tag wf">Workflow</span> orchestrates the steps
+  </p>
+</div>
+
+<!-- Slide 4: Demo -->
+<div class="slide center" id="s4">
+  <h2>Live Demo</h2>
+  <p class="subtitle" style="font-size: 1.4rem;">Create → Process → Review → Approve</p>
+  <p style="margin-top: 30px; color: #64748b; font-size: 1.2rem;">[ screencast ]</p>
+</div>
+
+<!-- Slide 5: Our Mistake -->
+<div class="slide" id="s5">
+  <h2 class="warn">Our Mistake</h2>
+  <p>Saturday morning pivot — effectively <span class="highlight">1 day of work</span>.</p>
+  <p>Started with a solid spec. Then we merged PRs without reviewing them.</p>
+  <ul class="warn-list">
+    <li>Workflow definition was created, but API endpoints didn't use it</li>
+    <li>Discovered too late — wasted debugging time</li>
+  </ul>
+  <div class="quote" style="margin-top: 40px;">
+    Hackathon or not, deadline or not — never skip code review.<br>
+    Line by line, or at least PR by PR. No exceptions.
+  </div>
+</div>
+
+<!-- Slide 6: Pain Points — DX -->
+<div class="slide" id="s6">
+  <h2><span class="bad">Pain Points</span> — Developer Experience</h2>
+  <ul class="bad-list">
+    <li>Workflow changes require DB migration — should be code-only</li>
+    <li>Dev logs don't show activity failures at all</li>
+    <li>Dev logs cluttered with <code>api/messages</code> &amp; <code>api/notifications</code> polling</li>
+    <li>Activity errors buried under multiple "expand" clicks in cryptic JSON</li>
+    <li>No link from workflow instance to its related record</li>
+  </ul>
+</div>
+
+<!-- Slide 7: Pain Points — Bugs & Safety -->
+<div class="slide" id="s7">
+  <h2><span class="bad">Pain Points</span> — Bugs &amp; Safety</h2>
+  <ul class="bad-list">
+    <li><code>async: true</code> on activities appears broken — activities don't execute</li>
+    <li>Workflow continues after failed activity without <code>continueOnError</code></li>
+    <li>No type safety — typos in step/activity/function names silently break things</li>
+    <li>Async activity is a black box — started? failed? not picked up?</li>
+    <li>Possible gaps in integration test coverage for workflows module</li>
+  </ul>
+</div>
+
+<!-- Slide 8: Good Feedback -->
+<div class="slide" id="s8">
+  <h2><span class="good">What's Great</span></h2>
+  <p style="font-size: 1.8rem; margin-bottom: 30px;">Open Mercato is <span class="good">impressively fast</span> to develop on.</p>
+  <ul class="good-list">
+    <li>Small team, 1 day — solved a real business problem with AI</li>
+    <li>Full UI out of the box</li>
+    <li>Easy to extend — add steps, notifications, approval processes</li>
+    <li>Module system makes it clean and self-contained</li>
+  </ul>
+</div>
+
+<!-- Slide 9: Closing -->
+<div class="slide center" id="s9">
+  <h2>Workflows are the future of this platform</h2>
+  <p style="max-width: 800px;">Every backend action is fundamentally a workflow — triggered by UI, endpoints, or other workflows.</p>
+  <p style="max-width: 800px; margin-top: 20px;">Fix the pain points and I'd <span class="highlight">replace every action in the system</span> with a workflow.</p>
+  <div class="quote" style="margin-top: 40px; text-align: left;">
+    I'm willing to contribute PRs.<br>
+    Let's make this better together.
+  </div>
+</div>
+
+<!-- Navigation -->
+<div class="slide-number"><span id="current">1</span> / <span id="total"></span></div>
+<div class="nav-hint"><kbd>←</kbd> <kbd>→</kbd> to navigate</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let current = 0;
+  document.getElementById('total').textContent = slides.length;
+
+  function show(n) {
+    slides[current].classList.remove('active');
+    current = (n + slides.length) % slides.length;
+    slides[current].classList.add('active');
+    document.getElementById('current').textContent = current + 1;
+  }
+
+  slides[0].classList.add('active');
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') show(current + 1);
+    if (e.key === 'ArrowLeft') show(current - 1);
+  });
+
+  document.addEventListener('click', e => {
+    if (e.clientX > window.innerWidth / 2) show(current + 1);
+    else show(current - 1);
+  });
+</script>
+</body>
+</html>
