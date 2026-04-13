@@ -102,7 +102,7 @@ jobs:
           REGISTRY: ${{ vars.GCP_REGISTRY_REGION || vars.GCP_REGION || 'europe-west1' }}-docker.pkg.dev
         run: |
           OPEN_PRS="${{ steps.open_prs.outputs.pr_numbers }}"
-          REPOSITORY="open-mercato"
+          REPOSITORY="open-logistico"
 
           IMAGES=$(gcloud artifacts docker images list \
             $REGISTRY/$GCP_PROJECT/$REPOSITORY \

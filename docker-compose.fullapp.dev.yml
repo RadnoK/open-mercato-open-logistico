@@ -34,7 +34,7 @@ services:
       NODE_ENV: development
       DEPLOY_ENV: ${DEPLOY_ENV:-local}
       PORT: 3000
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-open-mercato}
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-open-logistico}
       JWT_SECRET: ${JWT_SECRET:-JWT}
       APP_URL: ${APP_URL:-http://localhost:3000}
       CACHE_REDIS_URL: redis://redis:6379
@@ -70,7 +70,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-open-mercato}
+      POSTGRES_DB: ${POSTGRES_DB:-open-logistico}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

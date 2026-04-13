@@ -19,10 +19,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Open Mercato',
-  description: 'AI-supportive, modular ERP foundation for product & service companies',
+  title: 'Open Logistico',
+  description: 'AI-powered customs clearance assistant',
   icons: {
-    icon: '/open-mercato.svg',
+    icon: '/open-logistico.svg',
   },
 }
 
